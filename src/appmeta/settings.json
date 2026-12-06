@@ -25,62 +25,62 @@
     },
     "show_titles": {
       "type": "boolean",
-      "label": "Show media titles",
-      "description": "Include series, episode and artist names.",
+      "label": "Both: Show media titles",
+      "description": "Show media titles, including series, episodes and artists, on both screens.",
       "default": true
     },
     "show_users": {
       "type": "boolean",
-      "label": "Show usernames",
-      "description": "Show who is watching or listening.",
+      "label": "Rear: Show usernames",
+      "description": "Show who is watching or listening on the rear screen only.",
       "default": false
     },
     "show_devices": {
       "type": "boolean",
-      "label": "Show device names",
-      "description": "Show the playback device or client.",
+      "label": "Rear: Show device names",
+      "description": "Show the playback device or client on the rear screen only.",
       "default": false
     },
     "show_totals": {
       "type": "boolean",
-      "label": "Show library totals",
-      "description": "Hide or show all library counts. The switches below choose individual tiles.",
+      "label": "Both: Show library totals",
+      "description": "Show library counts on both screens. The switches below choose which categories appear.",
       "default": true
     },
     "library_movies": {
       "type": "boolean",
-      "label": "Library: Movies",
+      "label": "Both: Library movies",
       "description": "Show the movies count on both displays.",
       "default": true
     },
     "library_series": {
       "type": "boolean",
-      "label": "Library: Series",
+      "label": "Both: Library series",
       "description": "Show the series count on both displays.",
       "default": true
     },
     "library_episodes": {
       "type": "boolean",
-      "label": "Library: Episodes",
+      "label": "Both: Library episodes",
       "description": "Show the episodes count on both displays.",
       "default": true
     },
     "library_songs": {
       "type": "boolean",
-      "label": "Library: Songs",
+      "label": "Both: Library songs",
       "description": "Show the songs count on both displays.",
       "default": true
     },
     "auto_cycle": {
       "type": "boolean",
-      "label": "Cycle active streams",
-      "description": "Cycle after the selected title has been readable.",
+      "label": "Both: Cycle active streams",
+      "description": "Switch the active stream on both screens once the current title has had time to scroll.",
       "default": true
     },
     "notification_sounds": {
       "type": "boolean",
-      "label": "Notification sounds",
-      "description": "Optional playback transition sounds.",
+      "label": "Audio: Notification sounds",
+      "description": "Play a sound when playback starts or ends. No change to either screen.",
       "default": false
     }
   }

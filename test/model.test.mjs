@@ -99,6 +99,15 @@ test("bounded response cap for content length and chunked responses",async()=>{
  const stream=new Response(chunks('{"MovieCount":1,"unused":"'+"x".repeat(MAX_BODY)+'"}',8192));
  await assert.rejects(projectResponse(stream,countsShape),/REPLY TOO LARGE/);
 });
+test("exact-limit JSON works across page boundaries; oversized input takes precedence",async()=>{
+ const base='{"MovieCount":12,"unused":""}';
+ const at=base.indexOf('""')+1;
+ const exact=base.slice(0,at)+"x".repeat(MAX_BODY-base.length)+base.slice(at);
+ const valid=await projectResponse(new Response(chunks(exact,509)),countsShape);
+ assert.equal(valid.MovieCount,12);
+ const malformed='!'+" ".repeat(MAX_BODY);
+ await assert.rejects(projectResponse(new Response(chunks(malformed,2048)),countsShape),/REPLY TOO LARGE/);
+});
 test("marquee waits for displayed pixels and end hold, keeps phase on same title",()=>{
  const m=new Marquee(),title="A very long film title that must complete its scroll";
  m.sync("one",title,true,0);const key=m.key;m.advance(5000);assert.equal(m.offset,0);

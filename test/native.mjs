@@ -153,6 +153,12 @@ try{
  let restartSeen=false;
  check(await until(async()=>{const now=await screen();restartSeen||=now.equals(restartApp);return recoveryFront.some(x=>x.equals(now));},24000),"a slow body does not replace playback with STREAM STALE");
  check(await until(async()=>{const now=await screen();restartSeen||=now.equals(restartApp);return now.subarray(0,72*8*3).equals(topFor("NEXT FILM"));},15000)&&!restartSeen,"body streaming beyond 18 seconds recovers without restart");
+ f.oversizeNextSession();
+ f.change([movie("after-large","AFTER LARGE")]);
+ const tooLarge=frontOf({status:"REPLY TOO LARGE"});
+ check(await until(async()=> (await screen()).equals(tooLarge),42000),"oversized streamed response gets a clear warning without a runtime crash");
+ await shot("12-oversized-reply");
+ check(await until(async()=> (await top()).equals(topFor("AFTER LARGE")),43000),"after an oversized stream, normal playback returns automatically without relaunch");
  await key("ok");
  check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"quick privacy hides both episode and series titles");
  // Test the stock rear renderer with both names enabled, not just its JSON.

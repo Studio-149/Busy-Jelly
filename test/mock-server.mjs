@@ -4,7 +4,7 @@ export function movie(id,name,extra={}){
 }
 export const counts={MovieCount:482,SeriesCount:76,EpisodeCount:3200,SongCount:1800};
 export async function fixture(host){
- let sessions=[{Id:"idle"}],offline=false,statsOffline=false,sessionFault=0,sessionStream=0;
+ let sessions=[{Id:"idle"}],offline=false,statsOffline=false,sessionFault=0,sessionStream=0,oversized=false;
  const requests=[];
  const server=http.createServer((req,res)=>{
   const path=req.url,method=req.method;requests.push({path,method,at:Date.now(),authorized:(req.headers.authorization||"").startsWith('MediaBrowser Token="synthetic-only"')});
@@ -14,6 +14,16 @@ export async function fixture(host){
   if(offline)return reply(503,{});
   if(path==="/media/Items/Counts")return reply(statsOffline?503:200,statsOffline?{}:counts);
   if(path==="/media/Sessions"){
+   if(oversized){
+    oversized=false;
+    res.writeHead(200,{"Content-Type":"application/json"});
+    res.write("[");
+    // A reply with no Content-Length, larger than the stock transport's
+    // spare buffer. Padding keeps the sample valid JSON and anonymous.
+    const padding=Buffer.alloc(32*1024,32);
+    for(let i=0;i<36;i++)res.write(padding);
+    res.end("]");return;
+   }
    if(sessionStream){
     const duration=sessionStream;sessionStream=0;
     const body=JSON.stringify(sessions),blocks=11;
@@ -34,5 +44,5 @@ export async function fixture(host){
   reply(404,{});
  });
  await new Promise((ok,no)=>{server.once("error",no);server.listen(0,host,ok);});
- return {port:server.address().port,requests,change:v=>sessions=v,fail:v=>offline=v,failStats:v=>statsOffline=v,failNextSession:()=>sessionFault++,streamNextSession:ms=>sessionStream=ms,close:()=>new Promise(r=>server.close(r))};
+ return {port:server.address().port,requests,change:v=>sessions=v,fail:v=>offline=v,failStats:v=>statsOffline=v,failNextSession:()=>sessionFault++,streamNextSession:ms=>sessionStream=ms,oversizeNextSession:()=>oversized=true,close:()=>new Promise(r=>server.close(r))};
 }

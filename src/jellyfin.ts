@@ -3,10 +3,10 @@ import type {Config,Preferences} from "./config.ts";
 import {Projection} from "./project-json.ts";
 import type {Shape} from "./project-json.ts";
 import {collectSessions,countsShape,parseCounts,sessionShape} from "./model.ts";
-export const MAX_BODY=512*1024;
+export const MAX_BODY=128*1024;
 // Stock hardware can spend more time resuming a drain than parsing it
 // when redraws are also queued. Still slice parsing and yield for input.
-const YIELD_BYTES=8192, PARSE_SLICE=1024, UI_BUDGET_MS=300;
+const PAGE_BYTES=8192, PARSE_SLICE=1024, UI_BUDGET_MS=300;
 type Send=(url:string,init:RequestInit)=>Promise<Response>;
 async function discard(r:Response){try{if(r.body)await r.body.cancel();}catch{/* no body to use */}}
 export async function projectResponse(r:Response,shape:Shape,emit?: (value:unknown)=>void, wanted:()=>boolean=()=>true):Promise<unknown>{
@@ -18,42 +18,49 @@ export async function projectResponse(r:Response,shape:Shape,emit?: (value:unkno
   throw Error("OFFLINE");
  }
  const length=r.headers.get("content-length");
- if(length!==null&&Number(length)>MAX_BODY){await discard(r);throw Error("REPLY TOO LARGE");}
  if(!r.body||typeof r.body.getReader!=="function"){await discard(r);throw Error("RESTART APP");}
  const reader=r.body.getReader(),parser=new Projection(shape,emit);
- let size=0,failure:unknown,obsolete=false,sinceYield=0,lastYield=Date.now();
- // Keep draining finite bodies without buffering them. The playback age check
- // handles a slow response separately; do not poison this runtime solely for
- // taking a long time to read a well-formed response within the byte cap.
+ let size=0,overflow=length!==null&&Number(length)>MAX_BODY,obsolete=false;
+ // Give the native reader continuous demand. Timer yields or detaching its
+ // sink mid-transfer can leave the firmware queueing incoming bytes.
+ // Keep at most 16 fixed-size pages, regardless of network chunk boundaries.
+ const pages:(Uint8Array|undefined)[]=[];
  while(true){
   let part:ReadableStreamReadResult<Uint8Array>;
   try{part=await reader.read();}catch{throw Error("OFFLINE");}
   if(part.done){if(part.value!==undefined)throw Error("OFFLINE");break;}
   if(!(part.value instanceof Uint8Array))throw Error("RESTART APP");
-  size+=part.value.length;
-  if(size>MAX_BODY&&!failure)failure=Error("REPLY TOO LARGE");
-  if(!wanted())obsolete=true;
-  if(!failure&&!obsolete)try{
-   // Native reads can resolve immediately while cached data drains. Yield to
-   // the input and redraw timers instead of monopolizing their event loop.
-   for(let at=0;at<part.value.length;at+=PARSE_SLICE){
-    const piece=part.value.subarray(at,at+PARSE_SLICE);
-    parser.feed(piece);sinceYield+=piece.length;
-    if(sinceYield>=YIELD_BYTES||Date.now()-lastYield>=UI_BUDGET_MS){
-     await new Promise<void>(resolve=>setTimeout(resolve,0));
-     sinceYield=0;lastYield=Date.now();
-     if(!wanted()){obsolete=true;break;}
-    }
-   }
-  }catch(e){failure=e;}
-  if(size>MAX_BODY*2){
-   try{await reader.cancel();}catch{/* cancellation is best effort */}
-   throw Error("RESTART APP");
+  const prior=size;
+  if(!overflow){size+=part.value.length;overflow=size>MAX_BODY;}
+  obsolete||=!wanted();
+  if(overflow||obsolete){pages.length=0;continue;}
+  for(let at=0;at<part.value.length;){
+   const index=Math.floor((prior+at)/PAGE_BYTES),offset=(prior+at)%PAGE_BYTES;
+   const page=pages[index]??(pages[index]=new Uint8Array(PAGE_BYTES));
+   const bytes=Math.min(PAGE_BYTES-offset,part.value.length-at);
+   page.set(part.value.subarray(at,at+bytes),offset);at+=bytes;
   }
  }
  if(obsolete||!wanted())throw Error("OBSOLETE");
+ if(overflow)throw Error("REPLY TOO LARGE");
  if(length!==null&&Number.isFinite(Number(length))&&Number(length)!==size)throw Error("OFFLINE");
- if(failure)throw Error(failure instanceof Error&&failure.message==="REPLY TOO LARGE"?"REPLY TOO LARGE":"BAD REPLY");
+ let sinceYield=0,lastYield=Date.now();
+ // Once the transfer ends, cooperative projection cannot delay the network.
+ for(let i=0;i<pages.length;i++){
+  const page=pages[i]!;pages[i]=undefined;
+  const lengthHere=Math.min(PAGE_BYTES,size-i*PAGE_BYTES);
+  try{
+   for(let at=0;at<lengthHere;at+=PARSE_SLICE){
+    const piece=page.subarray(at,Math.min(lengthHere,at+PARSE_SLICE));
+    parser.feed(piece);sinceYield+=piece.length;
+    if(sinceYield>=PAGE_BYTES||Date.now()-lastYield>=UI_BUDGET_MS){
+     await new Promise<void>(resolve=>setTimeout(resolve,0));
+     sinceYield=0;lastYield=Date.now();
+     if(!wanted())throw Error("OBSOLETE");
+    }
+   }
+  }catch(e){if(e instanceof Error&&["OBSOLETE","REPLY TOO LARGE"].includes(e.message))throw e;throw Error("BAD REPLY");}
+ }
  try{return parser.finish();}catch(e){if(e instanceof Error&&e.message==="REPLY TOO LARGE")throw e;throw Error("BAD REPLY");}
 }
 export function client(config:Config,installation:string,version:string,send:Send=fetch){

@@ -2,9 +2,9 @@
   "format_version": 1,
   "id": "dev.studio149.busyjelly",
   "name": "Busy Jelly",
-  "version": "0.1.12",
+  "version": "1.0.0",
   "api_version": "27.16.0",
   "description": "Standalone Jellyfin monitor for BUSY Bar.",
   "author": "Studio 149",
-  "heap_size_kib": 192
+  "heap_size_kib": 320
 }
