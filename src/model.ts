@@ -1,9 +1,10 @@
+import {playingCategory} from "./library.ts";
 import {obj} from "./config.ts";
 import type {Preferences} from "./config.ts";
 import type {Shape} from "./project-json.ts";
 export type Counts={movies:number|null;series:number|null;episodes:number|null;songs:number|null};
 export type Session={id:string;mediaId:string;title:string;series?:string;episode?:string;kind:string;user:string;device:string;paused:boolean|null;method:string;position:number|null;duration:number|null;live:boolean;observed:number};
-export type SessionList={items:Session[];total:number};
+export type SessionList={items:Session[];total:number;playing:number};
 export const countsShape:Shape={MovieCount:true,SeriesCount:true,EpisodeCount:true,SongCount:true};
 export function sessionShape(p:Preferences):Shape {
  const media:{[key:string]:Shape}={Id:true,Type:true,RunTimeTicks:true,ParentIndexNumber:true,IndexNumber:true};
@@ -48,12 +49,13 @@ export function parseSession(raw:unknown,p:Preferences,now:number):Session|null 
  return {id,mediaId,title,series,episode:episodeLine,kind,user:p.users?text(r.UserName,64):"",device:p.devices?text(r.DeviceName,64)||text(r.Client,64):"",paused:typeof s.IsPaused==="boolean"?s.IsPaused:null,method,position:position===null?null:duration&&duration>0?Math.min(position,duration):position,duration:duration&&duration>0?duration:null,live:kind==="LIVE",observed:now};
 }
 export function collectSessions(p:Preferences,now:number){
- const items:Session[]=[],seen:string[]=[];
+ const items:Session[]=[],seen:string[]=[];let playing=0;
  return {add(raw:unknown){
   const s=parseSession(raw,p,now);if(!s||seen.includes(s.id))return;
   if(seen.length>=128)throw Error("REPLY TOO LARGE");
+  if(s.paused===false)playing|=playingCategory(s.kind);
   seen.push(s.id);items.push(s);items.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);if(items.length>12)items.pop();
- },finish():SessionList{return {items,total:seen.length};}};
+ },finish():SessionList{return {items,total:seen.length,playing};}};
 }
 export function progress(s:Session,now:number,fresh:boolean):number|null{
  if(s.position===null)return null;

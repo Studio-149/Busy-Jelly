@@ -69,3 +69,9 @@ During development, the denser scenes exceeded 128 KiB in the stock emulator. Th
 ### 0.1.4: library controls in the web interface
 
 The four consecutive Library switches are native web settings. The app applies them on its normal settings poll and retains the current viewing mode. The tested upgrade preserves connection and existing privacy settings. The wheel menu no longer duplicates the four switches. Library Only keeps counts on screen; Auto Now Playing follows active playback. The playback cue, TV title rows, timing and Quick Privacy remain covered by the native suite.
+
+### 0.1.5: adaptive library columns and per-type playback cues
+
+The 72×16 front uses a full-width tile for one category, equal columns for two and three, and a 2×2 grid for four. It uses exact integers when they fit and compact values when they do not; the rear preserves exact totals. The categories are aggregate media types and do not enumerate Jellyfin libraries.
+
+Playing markers use the projected session type, not extra requests. Films and music mark their own visible tiles; an episode marks Series, or Episodes if Series is hidden. Hidden categories do not relocate a marker to an unrelated tile. Paused and unknown playback states do not show a play marker. Unit tests cover multi-type playback, very large counts, and each layout. Stock native coverage checks real pixels for each tile-count setting and the Series-to-Episodes fallback with a synthetic title.

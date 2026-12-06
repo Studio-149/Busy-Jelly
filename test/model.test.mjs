@@ -169,3 +169,40 @@ test("web library toggles keep order, default on, and allow all tiles off",async
  assert.equal(libraryMask({}),15);
  assert.equal(libraryMask({library_movies:false,library_series:false,library_episodes:false,library_songs:false}),0);
 });
+
+
+test("library formats all four layouts and keeps exact rear totals",async()=>{
+ const {libraryLayout,fitCount,libraryCountRow}=await import("../src/library.ts");
+ assert.deepEqual(libraryLayout(8).map(({x,width,lower})=>[x,width,lower]),[[0,72,false]]);
+ assert.deepEqual(libraryLayout(9).map(({x,width,lower})=>[x,width,lower]),[[0,36,false],[36,36,false]]);
+ assert.deepEqual(libraryLayout(13).map(({x,width,lower})=>[x,width,lower]),[[0,24,false],[24,24,false],[48,24,false]]);
+ assert.deepEqual(libraryLayout().map(({x,width,lower})=>[x,width,lower]),[[0,36,false],[36,36,false],[0,36,true],[36,36,true]]);
+ for(const n of [0,99,100,999,9999])assert.equal(fitCount(n,4),String(n));
+ assert.equal(fitCount(null,4),"--");
+ assert.equal(fitCount(12000,4),"12K");
+ assert.equal(fitCount(1234000,4),"1.2M");
+ assert.equal(fitCount(999999999,4),"999M");
+ assert.match(libraryCountRow("EPISODES","EP",Number.MAX_SAFE_INTEGER),/9,007,199,254,740,991$/);
+ assert.ok(libraryCountRow("EPISODES","EP",Number.MAX_SAFE_INTEGER).length<=27);
+});
+test("playback follows its category with a TV fallback, not an unrelated tile",async()=>{
+ const {playingCategory,visiblePlaying}=await import("../src/library.ts");
+ const both=playingCategory("MOVIE")|playingCategory("MUSIC");
+ assert.equal(visiblePlaying(15,both),9);
+ assert.equal(visiblePlaying(7,both),1);
+ assert.equal(visiblePlaying(15,playingCategory("EPISODE")),2);
+ assert.equal(visiblePlaying(13,playingCategory("EPISODE")),4);
+ assert.equal(visiblePlaying(1,playingCategory("EPISODE")),0);
+ assert.equal(playingCategory("LIVE"),0);
+});
+
+test("movie and music cues occupy their own tile; a paused episode has no play cue",async()=>{
+ const movie=entry("a"),song=entry("b","Dawn",{NowPlayingItem:{Id:"song",Type:"Audio",Name:"Dawn"}});
+ const episode=entry("c","Chapter",{NowPlayingItem:{Id:"chapter",Type:"Episode",SeriesName:"Show",Name:"Chapter"},PlayState:{IsPaused:true}});
+ const {playing}=await sessions([movie,song,episode]);
+ assert.equal(playing,9);
+ const scene={kind:"library",title:"LIBRARY ONLY",status:"3 ACTIVE",badge:"3 ACTIVE",rows:[],footer:"START AUTO",total:3,index:1,available:3,offset:0,privateMode:false,playingMask:playing,counts:{movies:123,series:456,episodes:789,songs:321}};
+ const image=render(scene).slice(0,2).map(x=>x.data.split("\n").slice(-8));
+ assert.equal(image[0][3][13],"8"); assert.notEqual(image[0][3][49],"8");
+ assert.notEqual(image[1][3][13],"8"); assert.equal(image[1][3][49],"8");
+});

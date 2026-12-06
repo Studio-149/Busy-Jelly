@@ -6,7 +6,7 @@ import {client} from "./jellyfin.ts";
 import {move,progress,select} from "./model.ts";
 import type {Counts,SessionList} from "./model.ts";
 import {Marquee} from "./marquee.ts";
-import {shownCategories} from "./library.ts";
+import {libraryCountRow,shownCategories} from "./library.ts";
 import {render} from "./display.ts";
 import type {Scene} from "./display.ts";
 
@@ -63,7 +63,7 @@ function main():void{
   privacy=!privacy;generation++;
   try{localStorage.setItem("privacy",privacy?"on":"off");}catch{privacy=true;}
   // Keep only generic fresh playback data during the transition; old names cannot return.
-  if(sessions)sessions={total:sessions.total,items:sessions.items.map(s=>({...s,title:"LOADING",series:"",episode:"",user:"",device:""}))};
+  if(sessions)sessions={...sessions,items:sessions.items.map(s=>({...s,title:"LOADING",series:"",episode:"",user:"",device:""}))};
   counts=undefined;countsAt=0;resetMarquees();lastScene="";ack={};
   nextSession=nextCounts=0;lastActive=undefined;
   if(privacy)stopAudio();
@@ -172,9 +172,8 @@ function main():void{
   const tiles=cfg.libraryMask;
   if(!p.totals||!tiles)return {...base,kind:"message",title:"BUSY JELLY",status:privacy?"PRIVATE":label,badge:label,rows:["LIBRARY TOTALS HIDDEN",label],footer:"START AUTO / OK"};
   if(!cf)return {...base,kind:"message",title:"LIBRARY",status:countsIssue?"STATS STALE":"LOADING STATS",badge:label,rows:[label,countsIssue?"Counts unavailable":"Waiting for library counts"],footer:"OK OPTIONS"};
-  const exact=(n:number|null|undefined)=>n==null?"--":String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",");
-  return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY ONLY",status:label,badge:label,counts,libraryMask:tiles,rows:
-   shownCategories(tiles).map(v=>v.label+"      "+exact(counts?.[v.key])),
+  return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY ONLY",status:label,badge:label,counts,libraryMask:tiles,playingMask:sessions?.playing??0,rows:
+   shownCategories(tiles).map(v=>libraryCountRow(v.label,v.short,counts?.[v.key])),
    footer:now<noticeUntil?notice:autoView?"AUTO / OK OPTIONS":"START AUTO / OK OPTIONS"};
  }
  function paint(){
