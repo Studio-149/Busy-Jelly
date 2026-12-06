@@ -50,15 +50,16 @@ function scrollLine(b:Bitmap,title:string,offset:number,width:number,color:numbe
 }
 const frontInk:Record<string,number>={P:3,B:4,W:5};
 const rearInk:Record<string,number>={P:6,B:13,W:5};
-function drawMascot(bitmap:Bitmap,rear:boolean,frame:MascotFrame,x:number,y:number,scale:number){
+function drawMascot(bitmap:Bitmap,rear:boolean,frame:MascotFrame,x:number,y:number,size:number){
  const rows=mascotRows(rear,frame),ink=rear?rearInk:frontInk;
+ const edge=(index:number)=>Math.round(index*size/rows.length);
  for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
   const color=ink[rows[r][c]];
-  if(color!==undefined)bitmap.rect(x+c*scale,y+r*scale,scale,scale,color);
+  if(color!==undefined)bitmap.rect(x+edge(c),y+edge(r),edge(c+1)-edge(c),edge(r+1)-edge(r),color);
  }
 }
 const rearMascotFrames=[0,1,2].map(frame=>{
- const sprite=new Bitmap(22,22);drawMascot(sprite,true,frame as MascotFrame,0,0,2);return sprite.xpm();
+ const sprite=new Bitmap(22,22);drawMascot(sprite,true,frame as MascotFrame,0,0,22);return sprite.xpm();
 });
 const emptyRearMascot=new Bitmap(22,22).xpm();
 
@@ -106,8 +107,9 @@ export function render(scene:Scene):Elements{
   }
   header=scene.title;
  }else if(scene.mascot!==undefined){
-  drawMascot(a,false,scene.mascot,7,4,1);
-  drawMascot(b,false,scene.mascot,7,-4,1);
+  // The sprite spans the same 13 rows as both lines of 3x5 text.
+  drawMascot(a,false,scene.mascot,4,1,13);
+  drawMascot(b,false,scene.mascot,4,-7,13);
   a.text(clip(scene.title,13),22,1,5,true);
   const status=clip(scene.status,13);
   b.text(status,Math.min(22,b.width-1-miniWidth(status)),1,4,true);

@@ -29,3 +29,14 @@ test("checking and connecting keep legible status; quiet/error screens clear the
  assert.equal(cleared[1],"22 22 1 1");
  assert.ok(cleared.slice(3).every(row=>/^0+$/.test(row)));
 });
+
+test("the front mascot spans both status lines without encroaching on the text",()=>{
+ const top=data({...base,mascot:0},"front-top");
+ const bottom=data({...base,mascot:0},"front-bottom");
+ const rows=(top.split("\n").slice(-8)).concat(bottom.split("\n").slice(-8));
+ const used=(l,r)=>rows.flatMap((row,y)=>/[^0]/.test(row.slice(l,r))?[y]:[]);
+ const mascot=used(4,17),label=used(20,72);
+ assert.deepEqual([mascot[0],mascot.at(-1)],[1,13]);
+ assert.deepEqual([label[0],label.at(-1)],[1,13]);
+ assert.deepEqual(used(17,20),[]);
+});
