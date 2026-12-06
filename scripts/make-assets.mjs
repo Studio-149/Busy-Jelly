@@ -1,6 +1,7 @@
 // Original deterministic pixel icons and 44.1 kHz 16-bit mono notice cue.
 import {mkdirSync,writeFileSync} from "node:fs";
 import {dirname} from "node:path";
+import {frontMascot,rearMascot} from "../src/mascot.ts";
 function bytes(s){return Uint8Array.from(Array.from(s,c=>c.charCodeAt(0)));}
 
 function concat(parts){const a=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let o=0;for(const p of parts){a.set(p,o);o+=p.length;}return a;}
@@ -18,10 +19,8 @@ function png(w,h,p){const data=new Uint8Array(h*(w*4+1));for(let y=0;y<h;y++)dat
 function pixels(rows,colors){return Uint8Array.from(rows.flatMap(row=>Array.from(row).flatMap(c=>colors[c])));}
 
 function makeAssets(){
- const frontRows=["..PPPP..",".PBBBBP.","PBBBBBBP","PBWBBWBP",".PPPPPP.","..P.P.P.",".B..P.B.","..B.P..."];
- const rearRows=["...PPPPP...","..PBBBBBP..",".PBBBBBBBP.","PBBBBBBBBBP","PBBWBBBWBBP",".PPPPPPPPP.","..B.P.P.B..","..P.B.B.P..",".B..P.P..B.","..P..B..P..","....P.P...."];
- const front=pixels(frontRows,{".":[0,0,0,0],P:[171,128,255,255],B:[91,201,245,255],W:[239,244,255,255]});
- const rear=pixels(rearRows,{".":[0,0,0,0],P:[178,178,178,255],B:[230,230,230,255],W:[255,255,255,255]});
+ const front=pixels(frontMascot,{".":[0,0,0,0],P:[171,128,255,255],B:[91,201,245,255],W:[239,244,255,255]});
+ const rear=pixels(rearMascot,{".":[0,0,0,0],P:[178,178,178,255],B:[230,230,230,255],W:[255,255,255,255]});
  const w=112,h=64,preview=new Uint8Array(w*h*4);
  for(let i=0;i<w*h;i++)preview.set([17,19,26,255],i*4);
  function paste(src,n,x0,y0,scale){for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(y*n+x)*4;if(src[i+3])for(let dy=0;dy<scale;dy++)for(let dx=0;dx<scale;dx++)preview.set(src.subarray(i,i+4),((y0+y*scale+dy)*w+x0+x*scale+dx)*4);}}

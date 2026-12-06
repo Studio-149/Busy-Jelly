@@ -4,12 +4,14 @@ import {displayText,titleWidth} from "./marquee.ts";
 import {allCategories,fitCount,libraryLayout,visiblePlaying} from "./library.ts";
 import {rearFit} from "./rear.ts";
 import {Bitmap,center,miniWidth} from "./pixels.ts";
+import {mascotRows} from "./mascot.ts";
+import type {MascotFrame} from "./mascot.ts";
 export type Elements=Parameters<typeof device.DisplayDraw>[0]["elements"];
 export type Scene={
  kind:"library"|"playing"|"message";
  title:string;status:string;badge:string;rows:string[];footer:string;
  counts?:Counts;libraryMask?:number;playingMask?:number;episode?:string;episodeOffset?:number;total:number;available:number;index:number;
- session?:Session;refreshing?:boolean;streamChange?:string;position?:number|null;offset:number;privateMode:boolean;
+ mascot?:MascotFrame;session?:Session;refreshing?:boolean;streamChange?:string;position?:number|null;offset:number;privateMode:boolean;
 };
 const white="#FFFFFFFF",grey="#B8B8B8FF",black="#000000FF";
 export function shortCount(n:number|null|undefined):string{
@@ -46,6 +48,20 @@ function scrollLine(b:Bitmap,title:string,offset:number,width:number,color:numbe
  const w=titleWidth(title),x=w<=width?1+Math.floor((width-w)/2):1-offset;
  b.text(title,x,0,color,false,1,1,width+1);
 }
+const frontInk:Record<string,number>={P:3,B:4,W:5};
+const rearInk:Record<string,number>={P:6,B:13,W:5};
+function drawMascot(bitmap:Bitmap,rear:boolean,frame:MascotFrame,x:number,y:number,scale:number){
+ const rows=mascotRows(rear,frame),ink=rear?rearInk:frontInk;
+ for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
+  const color=ink[rows[r][c]];
+  if(color!==undefined)bitmap.rect(x+c*scale,y+r*scale,scale,scale,color);
+ }
+}
+const rearMascotFrames=[0,1,2].map(frame=>{
+ const sprite=new Bitmap(22,22);drawMascot(sprite,true,frame as MascotFrame,0,0,2);return sprite.xpm();
+});
+const emptyRearMascot=new Bitmap(22,22).xpm();
+
 export function render(scene:Scene):Elements{
  const a=new Bitmap(72,8),b=new Bitmap(72,8);
  const playing=scene.kind==="playing"&&!!scene.session;
@@ -89,6 +105,11 @@ export function render(scene:Scene):Elements{
    else column(a,b,x,width,v.label,v.short,c[v.key],v.accent,v.bg,cue,Boolean(scene.refreshing));
   }
   header=scene.title;
+ }else if(scene.mascot!==undefined){
+  drawMascot(a,false,scene.mascot,7,4,1);
+  drawMascot(b,false,scene.mascot,7,-4,1);
+  a.text(clip(scene.title,13),22,1,5,true);
+  b.text(clip(scene.status,13),22,1,4,true);
  }else{
   miniLine(a,scene.title,5);
   miniLine(b,scene.status,scene.kind==="message"?7:4);
@@ -97,6 +118,7 @@ export function render(scene:Scene):Elements{
  {type:"xpmbitmap",id:"front-top",x:0,y:0,data:a.xpm(),z_index:0},
  {type:"xpmbitmap",id:"front-bottom",x:0,y:8,data:b.xpm(),z_index:0},
  {type:"rectangle",id:"rear-bg",display:"back",x:0,y:0,width:148,height:80,fill:"solid",fill_colors:[black],border_width:0,z_index:0},
+ {type:"xpmbitmap",id:"rear-mascot",display:"back",x:121,y:45,data:scene.mascot===undefined?emptyRearMascot:rearMascotFrames[scene.mascot],z_index:1},
  {type:"rectangle",id:"rear-rule",display:"back",x:3,y:16,width:141,height:1,fill:"solid",fill_colors:["#505050FF"],border_width:0,z_index:1},
  {type:"text",id:"rear-head",display:"back",text:clip(header,18),font:"bold",x:3,y:2,align:"top_left",color:white,z_index:2},
  {type:"text",id:"rear-badge",display:"back",text:clip(scene.badge,14)||" ",font:"small",x:144,y:4,align:"top_right",color:grey,z_index:2}

@@ -15,6 +15,7 @@ Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Versio
 
 ## Use it
 
+- The little launcher jellyfish paddles while the app checks settings or connects. It disappears when data or an error is ready.
 - Library: one tile spans the front, two or three use equal columns, and four use a 2×2 grid. These are aggregate Movies, Series, Episodes and Songs totals, not individual libraries. Large front numbers abbreviate only when needed; the rear shows exact totals and active stream count. Unknown counts are not shown as zero.
 - Automatic Now Playing: scrolling title, playing/paused indicator, elapsed and total time, and one bottom progress bar; the rear adds playback method, with separate optional username and device rows. For TV, the front has separate scrolling rows for series and episode, plus remaining time and progress. Unknown durations and live streams do not invent percentages. Hours are marked H on the display.
 - Turn the wheel to select a stream; automatic cycling waits for a complete readable title scroll, with a manual selection hold. The app shows up to 12 streams in a stable order and reports the full observed active count (max 128 response entries).

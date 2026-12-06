@@ -78,8 +78,24 @@ try{
  const input={address:"http://"+host+":"+f.port+"/media/web/index.html",api_key:"synthetic-only",plain_http:true,auto_cycle:false};
  await setting({...input,api_key:"invalid"});await key("start");
  check(await until(async()=> (await screen()).equals(frontOf({status:"AUTH FAILED"}))),"invalid API key is actionable");
- await setting(input);await key("start");
- check(await until(async()=> (await screen()).equals(library)),"read-only setup recovers to library totals");await shot("02-library");
+ const startupFrames=[0,1,2].map(mascot=>frontOf({status:"CONNECTING",mascot}));
+ const rearSprite=(pixels)=>Buffer.concat(Array.from({length:22},(_,y)=>pixels.subarray((y+45)*80+61,(y+45)*80+71)));
+ await setting(input);f.streamNextSession(3400);await key("start");
+ const startupSeen=new Set(),rearSeen=new Set();
+ check(await until(async()=>{
+  const front=await screen(),phase=startupFrames.findIndex(frame=>front.equals(frame));
+  if(phase<0)return false;
+  const rear=await screen(1),sprite=rearSprite(rear);
+  if(!startupSeen.has(phase)){
+   startupSeen.add(phase);
+   await writeFile(join(out,"startup-"+phase+"-front.png"),encodeScreenPng("front",front));
+   await writeFile(join(out,"startup-"+phase+"-back.png"),encodeScreenPng("back",rear));
+  }
+  if(sprite.some(Boolean))rearSeen.add(sprite.toString("hex"));
+  return startupSeen.size>=2&&rearSeen.size>=2;
+ },8500),"connecting animates the launcher mascot on both native displays");
+ check(await until(async()=> (await screen()).equals(library)),"read-only setup recovers to library totals");
+ check(!(rearSprite(await screen(1))).some(Boolean),"rear mascot clears when data arrives");await shot("02-library");
  const long="THE LONG ROAD TO A DISTANT HARBOR";
  const queue=Array.from({length:160},(_,i)=>({Id:String(i),Ignored:"x".repeat(220)}));
  f.change([movie("a",long,{NowPlayingQueue:queue}),movie("b","Dawn")]);

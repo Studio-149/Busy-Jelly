@@ -9,6 +9,7 @@ import {Marquee} from "./marquee.ts";
 import {libraryCountRow,shownCategories} from "./library.ts";
 import {SESSION_AGE,sessionDelay,sessionRetry,sessionState} from "./session-timing.ts";
 import {render} from "./display.ts";
+import {mascotFrame} from "./mascot.ts";
 import type {Scene} from "./display.ts";
 
 const COUNTS_EVERY=120000,SETTINGS_EVERY=15000;
@@ -44,7 +45,7 @@ function main():void{
  let sessions:SessionList|undefined,counts:Counts|undefined,selected="",holdUntil=0;
  let sessionAt=0,countsAt=0,failures=0,progressFreeze=0,sessionIssue:Problem|undefined,countsIssue:Problem|undefined,configIssue:Problem|undefined;
  let nextSettings=0,nextSession=0,nextCounts=0,checking=true,busy=false,running=true,restart=false,generation=0;
- let lastPassivePaint=0;
+ let lastPassivePaint=0,openingAt=Date.now();
  let drawing=false,dirty=false,drawRetry=0,ack:Record<string,string>={},audioBusy=false,audioUntil=0,lastScene="";
  let notice="",noticeUntil=0,lastActive:boolean|undefined;
  let streamCue:{pendingUntil:number;shownUntil:number}|undefined;
@@ -59,7 +60,7 @@ function main():void{
  }
  function refresh(){
   if(restart){paint();return;}
-  generation++;resetData();cfg=undefined;remote=undefined;checking=true;configIssue=undefined;
+  generation++;resetData();cfg=undefined;remote=undefined;checking=true;configIssue=undefined;openingAt=Date.now();
   nextSettings=nextSession=nextCounts=0;paint();
  }
  function setPrivacy(){
@@ -153,19 +154,19 @@ function main():void{
   const s=items.find(x=>x.id===selected);
   if(!cfg||checking){
    const why=configIssue??"SETUP";
-   return {...base,title:"BUSY JELLY",status:checking?"CHECKING":why,rows:checking?["Reading native settings","No remote changes"]:setupHelp[why],footer:"START RETRY / BACK"};
+   return {...base,title:"BUSY JELLY",status:checking?"CHECKING":why,mascot:checking?mascotFrame(now-openingAt):undefined,rows:checking?["Reading native settings","No remote changes"]:setupHelp[why],footer:"START RETRY / BACK"};
   }
   const tiles=cfg.libraryMask;
   if(cfg.mode==="library"){
    const footer=restart?"BACK TO EXIT":"START REFRESH / OK PRIVACY";
    if(!p.totals||!tiles)return {...base,status:privacy?"PRIVATE":"TOTALS OFF",rows:[privacy?"Library totals hidden":"No library tiles enabled","Playback not monitored"],footer};
-   if(!cf)return {...base,title:"LIBRARY",status:countsIssue??"LOADING STATS",rows:countsIssue?(setupHelp[countsIssue]??["Counts unavailable"]):["Waiting for library counts"],footer};
+   if(!cf)return {...base,title:"LIBRARY",status:countsIssue??"LOADING STATS",mascot:!counts&&!countsIssue?mascotFrame(now-openingAt):undefined,rows:countsIssue?(setupHelp[countsIssue]??["Counts unavailable"]):["Waiting for library counts"],footer};
    return {...base,kind:"library",title:"LIBRARY ONLY",badge:"TOTALS",counts,libraryMask:tiles,rows:
     shownCategories(tiles).map(v=>libraryCountRow(v.label,v.short,counts?.[v.key])),footer};
   }
   if(state==="unavailable"){
    const why=sessionIssue??(sessions?"STREAM STALE":"CONNECTING");
-   return {...base,title:"BUSY JELLY",status:why,badge:privacy?"PRIVATE":"",rows:sessionIssue?setupHelp[sessionIssue]:["Waiting for fresh sessions","No idle state assumed"],footer:restart?"BACK TO EXIT":"START TO RETRY"};
+   return {...base,title:"BUSY JELLY",status:why,mascot:why==="CONNECTING"?mascotFrame(now-openingAt):undefined,badge:privacy?"PRIVATE":"",rows:sessionIssue?setupHelp[sessionIssue]:["Waiting for fresh sessions","No idle state assumed"],footer:restart?"BACK TO EXIT":"START TO RETRY"};
   }
   if((cfg.mode==="playing"||autoView)&&s){
    const episode=p.titles&&s.series?s.episode??"":"";
