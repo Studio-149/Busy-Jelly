@@ -25,25 +25,21 @@ export function time(n:number|null|undefined):string{
 }
 function clip(text:string,n=27){const s=displayText(text,256);return s.length>n?s.slice(0,n-3)+"...":s;}
 function miniLine(b:Bitmap,text:string,color:number,y=1){const s=clip(text,18);b.text(s,Math.max(1,center(s,b.width)),y,color,true);}
-function playCue(b:Bitmap,x:number,y:number,ink:number){
- b.rect(x,y,1,5,ink);b.rect(x+1,y+1,1,3,ink);b.rect(x+2,y+2,1,1,ink);
-}
+const countInk=(playing:boolean,dim:boolean)=>playing?(dim?15:8):5;
 function gridTile(b:Bitmap,x:number,label:string,n:number|null|undefined,accent:number,bg:number,playing:boolean,dim:boolean){
- const right=x+34,cut=x+(playing?17:14);
+ const right=x+34,cut=x+14;
  const value=fitCount(n,Math.floor((right-cut+1)/4));
  b.rect(x,0,35,7,bg);
  b.text(label,x+2,1,accent,true,1,x+1,x+13);
- b.text(value,x+34-miniWidth(value),1,5,true,1,cut,right);
- if(playing)playCue(b,x+13,1,dim?12:8);
+ b.text(value,x+34-miniWidth(value),1,countInk(playing,dim),true,1,cut,right);
 }
 function column(a:Bitmap,b:Bitmap,x:number,width:number,label:string,short:string,n:number|null|undefined,accent:number,bg:number,playing:boolean,dim:boolean){
  a.rect(x,0,width-1,8,bg);b.rect(x,0,width-1,7,bg);
- const labelWidth=width-2-(playing?5:0),caption=miniWidth(label)<=labelWidth?label:short;
+ const labelWidth=width-2,caption=miniWidth(label)<=labelWidth?label:short;
  a.text(caption,x+1+Math.floor((labelWidth-miniWidth(caption))/2),1,accent,true,1,x+1,x+1+labelWidth);
- if(playing)playCue(a,x+width-4,1,dim?12:8);
  const inner=width-2,value=fitCount(n,Math.floor((inner+1)/4)),big=titleWidth(value)<=inner;
  const digits=big?titleWidth(value):miniWidth(value);
- b.text(value,x+1+Math.floor((inner-digits)/2),big?0:1,5,!big,1,x+1,x+width-1);
+ b.text(value,x+1+Math.floor((inner-digits)/2),big?0:1,countInk(playing,dim),!big,1,x+1,x+width-1);
 }
 function scrollLine(b:Bitmap,title:string,offset:number,width:number,color:number){
  const w=titleWidth(title),x=w<=width?1+Math.floor((width-w)/2):1-offset;

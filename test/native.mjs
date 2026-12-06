@@ -116,10 +116,10 @@ try{
  const titles=Array.from({length:66},(_,episodeOffset)=>episodeBand(frontOf({kind:"playing",title:series,episode,episodeOffset,session:episodeSession,position:120})));
  check(await until(async()=>{const f=await screen();return times.some(x=>x.equals(timeBand(f)))&&titles.some(x=>x.equals(episodeBand(f)));}),"episode row includes remaining time and the progress rail");await shot("08-tv-episode");
  await key("start");
- check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY"))),"Library Only marks Episodes when Series is hidden and an episode plays");await shot("09-pinned-active");
+ check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY"))),"Library Only lights the episode count when Series is hidden");await shot("09-pinned-active");
  f.failNextSession();
- check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY",true))),"temporary loss dims the episode cue in place");
- check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY"))),"fresh episode reply restores the bright cue");
+ check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY",true))),"temporary loss dims the episode count in place");
+ check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY"))),"fresh episode reply restores the bright episode count");
 
  await key("start");
  check(await until(async()=> (await top()).equals(tv.subarray(0,72*8*3))),"Start returns from Library Only to Now Playing");

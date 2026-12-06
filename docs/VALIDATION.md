@@ -93,3 +93,11 @@ Type checking, 25 focused tests, and all 34 stock emulator checks passed, includ
 A short session delay keeps the last confirmed play cue in place but changes it to dim gray; the progress rail freezes during that period. The same nine pixels, tile layout and count are retained. The cue goes back to green after a successful playing response and clears on a confirmed pause or stop in Library Only. The existing timeout still ends the grace period.
 
 Type checking, 26 focused tests and all 36 stock-emulator checks passed. The emulator verified the dim cue during a transient failure and the same cue turning bright again after recovery.
+
+On the physical Bar, Quick Privacy hid the live title, Library Only preserved playback, Web category switches resized the library, and Show Library Totals hid the counts. Original preferences were restored and the playback session continued.
+
+### 0.1.9: highlight the count without moving the label
+
+The main library screen uses the existing digits as the playback cue, with no icon beside a tile label. White means no active playback in that category, mint means recently confirmed, and muted mint means the app is waiting for a fresh reply during the bounded grace period. A pixel-level test verifies that only number colors change in all four layouts. The Now Playing screen keeps its separate playback indicator and single progress rail.
+
+The physical Bar matched the exact library frame with live highlighted digits, then returned to Now Playing with the original preferences intact. No Jellyfin history or settings were edited.

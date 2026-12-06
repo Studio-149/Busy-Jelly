@@ -203,8 +203,10 @@ test("movie and music cues occupy their own tile; a paused episode has no play c
  assert.equal(playing,9);
  const scene={kind:"library",title:"LIBRARY ONLY",status:"3 ACTIVE",badge:"3 ACTIVE",rows:[],footer:"START AUTO",total:3,index:1,available:3,offset:0,privateMode:false,playingMask:playing,counts:{movies:123,series:456,episodes:789,songs:321}};
  const image=render(scene).slice(0,2).map(x=>x.data.split("\n").slice(-8));
- assert.equal(image[0][3][13],"8"); assert.notEqual(image[0][3][49],"8");
- assert.notEqual(image[1][3][13],"8"); assert.equal(image[1][3][49],"8");
+ assert.ok(image[0].some(row=>row.slice(14,35).includes("8")));
+ assert.ok(image[1].some(row=>row.slice(50,71).includes("8")));
+ assert.ok(image[0].every(row=>!row.slice(50,71).includes("8")));
+ assert.ok(image[1].every(row=>!row.slice(14,35).includes("8")));
 });
 
 test("playback retries are bounded, retain only recent active state, and never mask hard failures",async()=>{
@@ -221,16 +223,14 @@ test("playback retries are bounded, retain only recent active state, and never m
   assert.equal(sessionState(3200,true,issue),"unavailable");
 });
 
-test("late playback preserves the cue shape and layout, changing only its color",()=>{
- const scene={kind:"library",title:"LIBRARY ONLY",status:"1 ACTIVE",badge:"1 ACTIVE",rows:[],footer:"",total:1,index:1,available:1,offset:0,privateMode:false,libraryMask:15,playingMask:1,counts:{movies:482,series:76,episodes:3200,songs:1800}};
- const front=(s)=>render(s).filter(e=>e.id.startsWith("front-")).map(e=>e.data);
- const bright=front(scene), dim=front({...scene,refreshing:true});
- const pixels=(b)=>b.split("\n").slice(-8).join("");
- const top=pixels(bright[0]), dimTop=pixels(dim[0]);
- const changes=[...top].flatMap((c,i)=>c!==dimTop[i]?[i]:[]);
- assert.deepEqual(changes,[85,157,158,229,230,231,301,302,373]);
- assert.ok(changes.every(i=>top[i]==="8"&&dimTop[i]==="C"));
- assert.equal(dim[1],bright[1]);
- const idle=front({...scene,playingMask:0,refreshing:true});
- assert.equal(pixels(idle[0])[85]==="C",false);
+test("active and late library cues re-color only digits in all four layouts",()=>{
+ const scene={kind:"library",title:"LIBRARY ONLY",status:"1 ACTIVE",badge:"1 ACTIVE",rows:[],footer:"",total:1,index:1,available:1,offset:0,privateMode:false,playingMask:1,counts:{movies:482,series:76,episodes:3200,songs:1800}};
+ const pixels=(s)=>render(s).slice(0,2).map(e=>e.data.split("\n").slice(-8).join("")).join("");
+ for(const libraryMask of [1,3,7,15]){
+  const idle=pixels({...scene,libraryMask,playingMask:0}),bright=pixels({...scene,libraryMask}),dim=pixels({...scene,libraryMask,refreshing:true});
+  const changes=[...idle].flatMap((c,i)=>c!==bright[i]||c!==dim[i]?[i]:[]);
+  assert.ok(changes.length>9);
+  assert.ok(changes.every(i=>idle[i]==="5"&&bright[i]==="8"&&dim[i]==="F"));
+  assert.ok(changes.every(i=>libraryMask===15?i<576&&i%72>=14&&i%72<34:i>=576));
+ }
 });

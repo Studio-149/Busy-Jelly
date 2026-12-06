@@ -22,8 +22,8 @@ const bigRows = Object.fromEntries(Object.entries(big).map(([char,bits]) =>
  [char,Array.from({length:7},(_,y)=>parseInt(bits.slice(y*2,y*2+2),16))]));
 const miniRows = Object.fromEntries(Object.entries(mini).map(([char,bits]) =>
  [char,Array.from(bits,Number)]));
-export const palette=["#000000","#211936","#173045","#B99AFF","#61DDF3","#FFFFFF","#A6A1B3","#EAB76A","#8BE1BC","#F07892","#352D48","#245566","#646464","#D9D9D9","#303030"];
-const symbols="0123456789ABCDE";
+export const palette=["#000000","#211936","#173045","#B99AFF","#61DDF3","#FFFFFF","#A6A1B3","#EAB76A","#8BE1BC","#F07892","#352D48","#245566","#646464","#D9D9D9","#303030","#588C7B"];
+const symbols="0123456789ABCDEF";
 export class Bitmap {
  width:number;height:number;private pixels:Uint8Array;
  constructor(w:number,h:number){this.width=w;this.height=h;this.pixels=new Uint8Array(w*h);}
