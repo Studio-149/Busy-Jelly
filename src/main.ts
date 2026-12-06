@@ -234,7 +234,7 @@ function main():void{
    if(!cfg||cfg.mode!=="auto"||sessionStatus(now)==="unavailable"){refresh();return;}
    autoView=!autoView;streamCue=undefined;resetMarquees();paint();return;
   }
-  if(event.key==="ok"&&cfg&&!checking&&(cfg.mode==="library"||sessionStatus(now)!=="unavailable"))setPrivacy();
+  if(event.key==="ok"&&cfg&&!checking)setPrivacy();
  }
  const unbind=listen("input",handle);
  const timer=setInterval(()=>{

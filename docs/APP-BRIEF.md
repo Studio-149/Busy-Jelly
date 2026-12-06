@@ -1,14 +1,14 @@
 # Busy Jelly — product brief
 
-Selected 6 December 2026. App ID: dev.studio149.busyjelly. Repository: Studio-149/Busy-Jelly. Proposed catalog category Dev & Monitoring. Independent Jellyfin compatibility, original purple-blue pixel jellyfish mascot; no official branding or copied artwork. The first product implementation is 0.1.0. This brief is the target scope; check VALIDATION.md for actual evidence and remaining differences.
+Selected 6 December 2026. App ID: dev.studio149.busyjelly. Repository: Studio-149/Busy-Jelly. Proposed catalog category Dev & Monitoring. Independent Jellyfin compatibility, original purple-blue pixel jellyfish mascot; no official branding or copied artwork. Current release candidate: 1.0.0. See [validation](VALIDATION.md) for what has been tested.
 
 ## Native experience
 
 Front idle: four compact library tiles for movies, series, episodes and songs (verify server count fields); small stream indicator if space permits. Rear: exact counts, connectivity, freshness and active stream summary. When playback begins, automatically show a readable title and progress with playback state and stream index; rear shows full metadata within its limited viewport, elapsed/remaining time, playing/paused and direct play/direct stream/transcoding only when known. A stopped stream is not the same as a paused stream. Live/unknown duration uses a live or unknown indicator, never a fake percentage. Music uses track and artist; episodes use series, S/E and episode title; movies use title. Keep all values legible at native size.
 
-Scroll long titles horizontally at a comfortable pixel rate, hold at both ends, repeat without truncation. Short text is static. Separate title animation from progress refresh; preserve phase across unchanged media/session polls. Handle accented letters, non-Latin glyph availability, emoji, unknown glyphs and very long text safely; document any actual font limits. No unbounded allocations or queued scroll frames. A compact jellyfish idle/playing animation is optional only if it does not compromise readability.
+Scroll long titles horizontally at a comfortable pixel rate, hold at both ends, repeat without truncation. Short text is static. Separate title animation from progress refresh; preserve phase across unchanged media/session polls. Handle accented letters, non-Latin glyph availability, emoji, unknown glyphs and very long text safely; document any actual font limits. No unbounded allocations or queued scroll frames. The animated launcher jellyfish appears during startup and disappears when data or an error is ready.
 
-Wheel selects among stable session identities (not arbitrary server order), OK opens view/privacy menu, Start/Pause toggles dashboard versus automatic Now Playing view (not remote playback). Back cancels menu or exits. Auto-cycle streams if enabled, only after the current title has completed at least one full readable scroll (and a minimum dwell); manual selection holds for a proposed 30 seconds or until that session ends. Do not jump on every poll. Return to idle only after a successful fresh session response confirms no media playback. Failed requests are not empty sessions. Smooth progress locally using last confirmed ticks and elapsed time only when playing; pause freezes, seek resynchronizes, clamp known duration, mark stale/offline promptly.
+Wheel selects among stable session identities (not arbitrary server order), OK toggles Quick Privacy. Start/Pause temporarily switches to the library in Auto and refreshes the selected data in either fixed mode (it does not control remote playback). Back exits. Auto-cycle streams if enabled, only after the current title has completed at least one full readable scroll (and a minimum dwell); manual selection holds for a proposed 30 seconds or until that session ends. Do not jump on every poll. Return to idle only after a successful fresh session response confirms no media playback. Failed requests are not empty sessions. Smooth progress locally using last confirmed ticks and elapsed time only when playing; pause freezes, seek resynchronizes, clamp known duration, mark stale/offline promptly.
 
 ## Settings and privacy defaults
 
@@ -19,14 +19,13 @@ Wheel selects among stable session identities (not arbitrary server order), OK o
 | Show media titles (including episode/artist metadata) | on |
 | Show usernames | off |
 | Show playback device names | off |
-| Show library totals | on |
-| Auto Now Playing | on |
-| Scroll long titles | on |
+| Library tiles (movies, series, episodes, songs) | all on |
+| Display mode | Auto |
 | Auto-cycle active streams | on |
 | Allow plaintext HTTP | off |
 | Notification sounds | off |
 
-Quick Privacy Mode on physical controls hides titles, series/artist names, usernames, device names and library counts on both displays; generic playback state, stream count and progress may remain. Persist the privacy choice locally across restarts without storing viewing history. Privacy mode overrides individual visibility toggles; turning it off restores prior preferences, not extra disclosures. On privacy activation, invalidate pending frames and cached visible text, suppress late responses from the previous privacy/config generation, and prioritize a redacted frame as soon as the current draw settles. Measure the physical delay; do not promise an instantaneous physical change or allow old text to reappear. When scrolling is disabled, use a stationary clipped/truncated title and a deliberate rear/detail view if permitted. No automatic exposure of hidden fields through setup or errors. Treat defaults and exact menu mapping as design decisions to verify on hardware.
+Quick Privacy Mode on physical controls hides titles, series/artist names, usernames, device names and library counts on both displays; generic playback state, stream count and progress may remain. Persist the privacy choice locally across restarts without storing viewing history. Privacy mode overrides individual visibility toggles; turning it off restores prior preferences, not extra disclosures. On privacy activation, invalidate pending frames and cached visible text, suppress late responses from the previous privacy/config generation, and prioritize a redacted frame as soon as the current draw settles. Measure the physical delay; do not promise an instantaneous physical change or allow old text to reappear. No automatic exposure of hidden fields through setup or errors. Treat defaults and exact menu mapping as design decisions to verify on hardware.
 
 ## Connection and data contract
 

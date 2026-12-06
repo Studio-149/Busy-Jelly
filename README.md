@@ -38,6 +38,8 @@ npm test
 npm run build
 ```
 
-Node 24.16.0. Expected archive: `dist/dev.studio149.busyjelly.tgz`. Use the separate official emulator checkout and `BUSY_EMULATOR_DIR=/path/to/emulator npm run test:native` to exercise synthetic states. See [development contract](docs/DEVELOPMENT.md) and [validation](docs/VALIDATION.md). The [0.1.5 implementation](https://github.com/Studio-149/Busy-Jelly/commit/6cf9151ce75f27e3dccb7bc4ffc6011e89067985) passed [CI and build](https://github.com/Studio-149/Busy-Jelly/actions/runs/47642500772) and [stock emulator checks](https://github.com/Studio-149/Busy-Jelly/actions/runs/47642500690). [Synthetic screenshots and report](https://github.com/Studio-149/Busy-Jelly/actions/runs/47642500690/artifacts/15983949214). The physical Bar matched live Jellyfin library totals over trusted HTTPS. See the validation notes for live and synthetic coverage by build. Busy Jelly accepts replies up to 128 KiB. It discards larger replies, shows REPLY TOO LARGE, then checks again automatically. Keep session queues smaller if this warning persists.
+Node 24, pinned in [.nvmrc](.nvmrc). The build produces `dist/dev.studio149.busyjelly.tgz`. Use a separate official emulator checkout and `BUSY_EMULATOR_DIR=/path/to/emulator npm run test:native` to exercise synthetic states. See [development](docs/DEVELOPMENT.md), [validation](docs/VALIDATION.md), and [Catalog preparation](docs/SUBMISSION.md). The reference device ran stock firmware 1.5.1 and connected directly to Jellyfin 12.4.0 over trusted HTTPS.
+
+Busy Jelly accepts replies up to 128 KiB. It discards larger finite replies, shows REPLY TOO LARGE, then checks again automatically. Keep session queues smaller if this warning persists.
 
 No companion, Studio 149 account, external relay or telemetry. [Privacy](docs/PRIVACY.md) · [MIT License](LICENSE) · [Bundled notices](src/THIRD_PARTY_NOTICES.txt). Busy Jelly is not affiliated with Jellyfin or BUSY.

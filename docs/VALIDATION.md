@@ -1,4 +1,4 @@
-# Development validation — 0.1.0
+# Busy Jelly validation
 
 The 0.1.0 implementation replaces the native bootstrap. Do not equate committed code, CI, official emulator behavior, real Jellyfin compatibility or physical hardware testing.
 
@@ -108,7 +108,7 @@ The rear uses separate optional USER and DEVICE rows, with ellipses based on the
 
 Stock emulator checks covered the two separate rows with an unusually wide synthetic username and verified that one OK clears both. The physical Bar also toggled Quick Privacy on and off with one wheel press per change and retained its original preferences. Store screenshots are exact stock-emulator PNGs made with synthetic data; the first selected cover shows the four-category front screen.
 
-The media pass captured 34 synthetic front/rear pairs and three motions from the exact 0.1.10 archive. One stress case remains open: the stock emulator showed its generic crash banner under a fast, chunked response over 1 MiB; a separately paced response did not reliably reach the app’s terminal warning. The crash fixture is excluded from publication assets. The declared oversized-response warning and ordinary setup/recovery states were captured. Do not treat the media pack as full release approval.
+The media pass captured 34 synthetic front/rear pairs and three motions from the exact 0.1.10 archive. At that revision one stress case was still open: the stock emulator showed its generic crash banner under a fast, chunked response over 1 MiB; a separately paced response did not reliably reach the app’s terminal warning. The crash fixture is excluded from publication assets. The declared oversized-response warning and ordinary setup/recovery states were captured. Do not treat the media pack as full release approval.
 
 ### 0.1.11: acknowledge manual stream selection
 
@@ -128,6 +128,15 @@ Setup now prefixes the information and cycling settings with Both or Rear, and t
 
 ### 1.0.0: display modes set the request policy
 
-The 1.0 settings schema version is unchanged so existing configuration survives the upgrade. The new Display mode defaults to Auto. Library Only uses only the counts endpoint and renders independently of playback. Its counts remain subject to the existing category toggles and Quick Privacy. Now Playing Only uses only the sessions endpoint and shows NO PLAYBACK when idle without falling back to totals. In Auto both routes remain eligible, including when a press of Start/Pause pins the temporary Library View. Start/Pause in a fixed mode refreshes only its applicable data. Settings are applied after an in-flight reply and on the next settings read.
+The additive display-mode change kept settings schema version 1 and defaulted to Auto. This did not imply migration of values into the later Setup groups. Library Only uses only the counts endpoint and renders independently of playback. Its counts remain subject to the existing category toggles and Quick Privacy. Now Playing Only uses only the sessions endpoint and shows NO PLAYBACK when idle without falling back to totals. In Auto both routes remain eligible, including when a press of Start/Pause pins the temporary Library View. Start/Pause in a fixed mode refreshes only its applicable data. Settings are applied after an in-flight reply and on the next settings read.
 
 The stock emulator tests count actual fixture requests, not just displayed pixels. The fixed modes never call the disabled route after the mode takes effect. The tests also exercise a cold start in Library Only, privacy, explicit refreshes in the fixed modes and returning to Auto. Build and tests run on PiCodex; no real media metadata appears in the fixtures.
+
+
+### 1.0.0: grouped Setup, startup and offline privacy
+
+The schema groups Connection, Library tiles, Privacy and Playback, with Display mode first. On firmware 1.5.1, an older pre-Catalog flat Settings document is retained, not automatically regrouped. Busy Jelly can read it; the physical preview upgrade explicitly saved matching grouped values and preserved Quick Privacy. See the [README](../README.md) before saving Setup over an older preview. Fresh installs use the grouped defaults.
+
+The launcher jellyfish paddles while checking or connecting and disappears on a normal/error frame. The animation uses the existing display pipeline and requests no data. PiCodex emulator captures use only synthetic data. The physical Bar showed the Checking frame and three Connecting poses before live playback.
+
+The native suite also exercises pressing OK during an outage, reconnecting with a private playback display, and restoring titles only after a second press. Fixed display modes and library tile controls continue to verify that disabled request paths stay quiet.

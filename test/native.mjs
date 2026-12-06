@@ -122,7 +122,13 @@ try{
  check(await until(async()=> (await screen()).equals(library)),"fresh empty playback returns to library");
  f.fail(true);
  check(await until(async()=> (await screen()).equals(frontOf({status:"OFFLINE"}))),"unreachable server does not report idle");await shot("06-offline");
+ await key("ok");
+ f.change([movie("recovered","SHOULD NOT APPEAR")]);
  f.fail(false);await key("start");
+ check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"OK while offline keeps titles private when playback reconnects");
+ await key("ok");
+ check(await until(async()=> (await top()).equals(topFor("SHOULD NOT APPEAR"))),"only an explicit second OK restores titles");
+ f.change([{Id:"idle"}]);
  check(await until(async()=> (await screen()).equals(library)),"read-only refresh recovers");
  const realCounts={movies:482,series:76,episodes:3200,songs:1800};
  const layout=(mask,playing=0,title="LIBRARY",refreshing=false)=>frontOf({kind:"library",title,libraryMask:mask,playingMask:playing,counts:realCounts,refreshing});
