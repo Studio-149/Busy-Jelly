@@ -220,3 +220,17 @@ test("playback retries are bounded, retain only recent active state, and never m
  for(const issue of ["AUTH FAILED","NOT JELLYFIN","REPLY TOO LARGE","WAIT & RETRY","RESTART APP"])
   assert.equal(sessionState(3200,true,issue),"unavailable");
 });
+
+test("late playback preserves the cue shape and layout, changing only its color",()=>{
+ const scene={kind:"library",title:"LIBRARY ONLY",status:"1 ACTIVE",badge:"1 ACTIVE",rows:[],footer:"",total:1,index:1,available:1,offset:0,privateMode:false,libraryMask:15,playingMask:1,counts:{movies:482,series:76,episodes:3200,songs:1800}};
+ const front=(s)=>render(s).filter(e=>e.id.startsWith("front-")).map(e=>e.data);
+ const bright=front(scene), dim=front({...scene,refreshing:true});
+ const pixels=(b)=>b.split("\n").slice(-8).join("");
+ const top=pixels(bright[0]), dimTop=pixels(dim[0]);
+ const changes=[...top].flatMap((c,i)=>c!==dimTop[i]?[i]:[]);
+ assert.deepEqual(changes,[85,157,158,229,230,231,301,302,373]);
+ assert.ok(changes.every(i=>top[i]==="8"&&dimTop[i]==="C"));
+ assert.equal(dim[1],bright[1]);
+ const idle=front({...scene,playingMask:0,refreshing:true});
+ assert.equal(pixels(idle[0])[85]==="C",false);
+});

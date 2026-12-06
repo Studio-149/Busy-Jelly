@@ -176,7 +176,7 @@ function main():void{
   const tiles=cfg.libraryMask;
   if(!p.totals||!tiles)return {...base,kind:"message",title:"BUSY JELLY",status:privacy?"PRIVATE":label,badge:label,rows:["LIBRARY TOTALS HIDDEN",label],footer:"START AUTO / OK"};
   if(!cf)return {...base,kind:"message",title:"LIBRARY",status:countsIssue?"STATS STALE":"LOADING STATS",badge:label,rows:[label,countsIssue?"Counts unavailable":"Waiting for library counts"],footer:"OK OPTIONS"};
-  return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY ONLY",status:label,badge:label,counts,libraryMask:tiles,playingMask:fresh?sessions?.playing??0:0,rows:
+  return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY ONLY",status:label,badge:label,counts,libraryMask:tiles,playingMask:sessions?.playing??0,refreshing:recovering,rows:
    shownCategories(tiles).map(v=>libraryCountRow(v.label,v.short,counts?.[v.key])),
    footer:now<noticeUntil?notice:autoView?"AUTO / OK OPTIONS":"START AUTO / OK OPTIONS"};
  }

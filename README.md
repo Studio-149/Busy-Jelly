@@ -2,7 +2,7 @@
 
 Your media server, at a glance.
 
-Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Development version 0.1.7. Not published in the BUSY Apps Catalog.** The current implementation is read-only and runs directly on the Bar.
+Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Development version 0.1.8. Not published in the BUSY Apps Catalog.** The current implementation is read-only and runs directly on the Bar.
 
 ![Original jellyfish launcher icons](docs/icon-preview.png)
 
@@ -23,7 +23,7 @@ Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Develo
 - Long titles scroll on the front and appear in overlapping pages on the rear, with a hold at each end. The front adjusts its scroll step to display acknowledgements so slow draws do not build a queue. Identical session polls preserve scroll position; the display advances only after acknowledgement. The compact original font uppercases/transliterates common Latin accents, substitutes unsupported glyphs with ?, and limits displayed title text to 256 characters.
 - Web settings begin with Connection, followed by Privacy and then the two optional playback controls (cycle and sound). Privacy includes independent title, user, device and library-count visibility; usernames and devices are off by default. Quick Privacy hides all these on both screens and survives restart. A draw already in flight cannot be recalled; a redacted frame is prioritized next. Optional transition sounds default off and are suppressed in Quick Privacy.
 
-The foreground monitor waits about 3 seconds after an ordinary session reply before polling again; slower replies increase that gap. Counts refresh about every 2 minutes and local settings about every 15 seconds. During a short session interruption the current playback view stays visible, but its progress freezes and the active playback cue is suppressed. A sustained failure replaces the playback screen with the connection status. The app never reports idle without a successful session response. No background monitoring while closed.
+The foreground monitor waits about 3 seconds after an ordinary session reply before polling again; slower replies increase that gap. Counts refresh about every 2 minutes and local settings about every 15 seconds. During a short session interruption the current playback view stays visible, but its progress freezes and the last confirmed play cue dims. A sustained failure replaces the playback screen with the connection status. The app never reports idle without a successful session response. No background monitoring while closed.
 
 ## Develop
 

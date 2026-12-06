@@ -87,3 +87,9 @@ Type checking and 25 focused tests passed. The stock emulator passed 34 checks i
 A read-only check on the physical Bar confirmed the 0.1.6 `RESTART APP` warning while Jellyfin was still responding over HTTPS. On stock firmware 1.5.1, the 0.1.6 emulator negative control reproduced the same warning using a valid synthetic playback response delivered over 21.2 seconds. That build stopped polling once the age of a body exceeded 18 seconds, even while data was still coming in. The new reader can finish a slow, finite body while retaining the existing byte and memory limits. The view still indicates a delayed reply and clears after the bounded display grace period. No change to Jellyfin settings, watched state, privacy, request paths, or credentials.
 
 Type checking, 25 focused tests, and all 34 stock emulator checks passed, including upgrade from 0.1.6 and the slow response-body test. The regression test changed the synthetic title as part of the delayed reply to verify that the new response actually reached the display.
+
+### 0.1.8: playback cue holds its place
+
+A short session delay keeps the last confirmed play cue in place but changes it to dim gray; the progress rail freezes during that period. The same nine pixels, tile layout and count are retained. The cue goes back to green after a successful playing response and clears on a confirmed pause or stop in Library Only. The existing timeout still ends the grace period.
+
+Type checking, 26 focused tests and all 36 stock-emulator checks passed. The emulator verified the dim cue during a transient failure and the same cue turning bright again after recovery.

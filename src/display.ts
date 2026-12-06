@@ -25,22 +25,22 @@ export function time(n:number|null|undefined):string{
 }
 function clip(text:string,n=27){const s=displayText(text,256);return s.length>n?s.slice(0,n-3)+"...":s;}
 function miniLine(b:Bitmap,text:string,color:number,y=1){const s=clip(text,18);b.text(s,Math.max(1,center(s,b.width)),y,color,true);}
-function playCue(b:Bitmap,x:number,y:number){
- b.rect(x,y,1,5,8);b.rect(x+1,y+1,1,3,8);b.rect(x+2,y+2,1,1,8);
+function playCue(b:Bitmap,x:number,y:number,ink:number){
+ b.rect(x,y,1,5,ink);b.rect(x+1,y+1,1,3,ink);b.rect(x+2,y+2,1,1,ink);
 }
-function gridTile(b:Bitmap,x:number,label:string,n:number|null|undefined,accent:number,bg:number,playing:boolean){
+function gridTile(b:Bitmap,x:number,label:string,n:number|null|undefined,accent:number,bg:number,playing:boolean,dim:boolean){
  const right=x+34,cut=x+(playing?17:14);
  const value=fitCount(n,Math.floor((right-cut+1)/4));
  b.rect(x,0,35,7,bg);
  b.text(label,x+2,1,accent,true,1,x+1,x+13);
  b.text(value,x+34-miniWidth(value),1,5,true,1,cut,right);
- if(playing)playCue(b,x+13,1);
+ if(playing)playCue(b,x+13,1,dim?12:8);
 }
-function column(a:Bitmap,b:Bitmap,x:number,width:number,label:string,short:string,n:number|null|undefined,accent:number,bg:number,playing:boolean){
+function column(a:Bitmap,b:Bitmap,x:number,width:number,label:string,short:string,n:number|null|undefined,accent:number,bg:number,playing:boolean,dim:boolean){
  a.rect(x,0,width-1,8,bg);b.rect(x,0,width-1,7,bg);
  const labelWidth=width-2-(playing?5:0),caption=miniWidth(label)<=labelWidth?label:short;
  a.text(caption,x+1+Math.floor((labelWidth-miniWidth(caption))/2),1,accent,true,1,x+1,x+1+labelWidth);
- if(playing)playCue(a,x+width-4,1);
+ if(playing)playCue(a,x+width-4,1,dim?12:8);
  const inner=width-2,value=fitCount(n,Math.floor((inner+1)/4)),big=titleWidth(value)<=inner;
  const digits=big?titleWidth(value):miniWidth(value);
  b.text(value,x+1+Math.floor((inner-digits)/2),big?0:1,5,!big,1,x+1,x+width-1);
@@ -57,14 +57,14 @@ export function render(scene:Scene):Elements{
  if(playing){
   const s=scene.session!,title=scene.title,offset=scene.offset;
   scrollLine(a,title,offset,70,5);
-  const state=scene.refreshing?"?":s.paused===true?"II":s.paused===false?">":"?";
+  const state=s.paused===true?"II":s.paused===false?">":"?";
   const episode=scene.privateMode?"":scene.episode;
   if(episode){
    scrollLine(b,episode,scene.episodeOffset??0,48,4);
    const remaining=s.duration!=null&&scene.position!=null?time(Math.max(0,s.duration-scene.position)):"--:--";
    b.text(remaining,71-miniWidth(remaining),1,5,true,1,51,71);
   }else{
-   b.text(state,1,1,scene.refreshing?10:s.paused===true?7:8,true);
+   b.text(state,1,1,scene.refreshing?12:s.paused===true?7:8,true);
   const idx=scene.total>1?String(scene.index)+"/"+String(scene.available):"";
   b.text(idx,11,1,3,true,1,10,26);
   const elapsed=s.live?"LIVE":time(scene.position),end=s.live?"":time(s.duration);
@@ -85,8 +85,8 @@ export function render(scene:Scene):Elements{
   const mask=scene.libraryMask??allCategories,playing=visiblePlaying(mask,scene.playingMask??0);
   for(const {category:v,grid,x,width,lower} of libraryLayout(mask)){
    const cue=Boolean(playing&v.bit);
-   if(grid)gridTile(lower?b:a,x,v.short,c[v.key],v.accent,v.bg,cue);
-   else column(a,b,x,width,v.label,v.short,c[v.key],v.accent,v.bg,cue);
+   if(grid)gridTile(lower?b:a,x,v.short,c[v.key],v.accent,v.bg,cue,Boolean(scene.refreshing));
+   else column(a,b,x,width,v.label,v.short,c[v.key],v.accent,v.bg,cue,Boolean(scene.refreshing));
   }
   header=scene.title;
  }else{

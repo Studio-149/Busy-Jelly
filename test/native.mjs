@@ -96,7 +96,7 @@ try{
  f.fail(false);await key("start");
  check(await until(async()=> (await screen()).equals(library)),"read-only refresh recovers");
  const realCounts={movies:482,series:76,episodes:3200,songs:1800};
- const layout=(mask,playing=0,title="LIBRARY")=>frontOf({kind:"library",title,libraryMask:mask,playingMask:playing,counts:realCounts});
+ const layout=(mask,playing=0,title="LIBRARY",refreshing=false)=>frontOf({kind:"library",title,libraryMask:mask,playingMask:playing,counts:realCounts,refreshing});
  await setting({library_series:false,library_songs:false});
  check(await until(async()=> (await screen()).equals(layout(5)),24000),"two selected categories fill equal native columns");await shot("07-library-two");
  await setting({library_songs:true});
@@ -117,6 +117,10 @@ try{
  check(await until(async()=>{const f=await screen();return times.some(x=>x.equals(timeBand(f)))&&titles.some(x=>x.equals(episodeBand(f)));}),"episode row includes remaining time and the progress rail");await shot("08-tv-episode");
  await key("start");
  check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY"))),"Library Only marks Episodes when Series is hidden and an episode plays");await shot("09-pinned-active");
+ f.failNextSession();
+ check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY",true))),"temporary loss dims the episode cue in place");
+ check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY"))),"fresh episode reply restores the bright cue");
+
  await key("start");
  check(await until(async()=> (await top()).equals(tv.subarray(0,72*8*3))),"Start returns from Library Only to Now Playing");
  const tvTop=tv.subarray(0,72*8*3);

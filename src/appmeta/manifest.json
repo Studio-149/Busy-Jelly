@@ -2,7 +2,7 @@
   "format_version": 1,
   "id": "dev.studio149.busyjelly",
   "name": "Busy Jelly",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "api_version": "27.16.0",
   "description": "Standalone Jellyfin monitor for BUSY Bar.",
   "author": "Studio 149",
