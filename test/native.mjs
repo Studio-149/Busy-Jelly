@@ -81,8 +81,17 @@ try{
  f.change([movie("a",long,{NowPlayingQueue:queue}),movie("b","Dawn")]);
  check(await until(async()=> (await top()).equals(topFor(long))),"large nested session reply switches to Now Playing");
  check(await until(async()=>{const t=await top();return [1,2,3,4,5,6,7,8].some(o=>t.equals(topFor(long,o)));},10000),"long title scrolls at native size");await shot("03-playing");
+ const band=(b)=>b.subarray(72*8*3,72*15*3);
+ const cue=(i)=>band(frontOf({kind:"playing",title:"",session:sample,position:120,streamChange:"STREAM "+i+"/2"}));
  await key("up");
- check(await until(async()=> (await top()).equals(topFor("Dawn"))),"wheel selects second active stream");await shot("04-second");
+ check(await until(async()=> {const img=await screen();return img.subarray(0,72*8*3).equals(topFor("Dawn"))&&band(img).equals(cue(2));}),"wheel selects the next stream and confirms its index on the front");await shot("04-second");
+ const freshDawn=(img)=>img.subarray(0,72*8*3).equals(topFor("Dawn"));
+ const dimSample=Array.from({length:20},(_,i)=>band(frontOf({kind:"playing",title:"DAWN",session:sample,position:120+2*i,total:2,available:2,index:2,refreshing:true})));
+ await until(async()=>{const img=await screen();return freshDawn(img)&&!band(img).equals(cue(2));});
+ f.failNextSession();
+ check(await until(async()=>{const img=await screen();return freshDawn(img)&&dimSample.some(b=>band(img).equals(b));}),"fixture reports a transient stream update");
+ await key("down");
+ check(await until(async()=>band(await screen()).equals(cue(1)),1800),"wheel switch works during a brief session retry");await shot("04b-wheel-during-retry");
  await key("ok");
  check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"quick privacy replaces media title");await shot("05-private");
  await cli("app","stop",id);await cli("app","run",id);

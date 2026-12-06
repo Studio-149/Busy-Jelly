@@ -109,3 +109,7 @@ The rear uses separate optional USER and DEVICE rows, with ellipses based on the
 Stock emulator checks covered the two separate rows with an unusually wide synthetic username and verified that one OK clears both. The physical Bar also toggled Quick Privacy on and off with one wheel press per change and retained its original preferences. Store screenshots are exact stock-emulator PNGs made with synthetic data; the first selected cover shows the four-category front screen.
 
 The media pass captured 34 synthetic front/rear pairs and three motions from the exact 0.1.10 archive. One stress case remains open: the stock emulator showed its generic crash banner under a fast, chunked response over 1 MiB; a separately paced response did not reliably reach the app’s terminal warning. The crash fixture is excluded from publication assets. The declared oversized-response warning and ordinary setup/recovery states were captured. Do not treat the media pack as full release approval.
+
+### 0.1.11: acknowledge manual stream selection
+
+Turning the wheel in Now Playing changes the selected stream immediately, including during the bounded update grace period, and shows its position (for example, STREAM 2/3) on the front without dropping the title or progress rail. The cue is held after the first acknowledged draw. Auto-cycle stays on by default and waits 30 seconds after manual selection. An OK press still changes only Quick Privacy. The stock emulator verifies the visible cue and changing streams while a failed poll is being retried.

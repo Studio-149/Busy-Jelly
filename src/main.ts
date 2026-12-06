@@ -44,15 +44,15 @@ function main():void{
  let nextSettings=0,nextSession=0,nextCounts=0,checking=true,busy=false,running=true,restart=false,generation=0;
  let drawing=false,dirty=false,drawRetry=0,ack:Record<string,string>={},audioBusy=false,audioUntil=0,lastScene="";
  let notice="",noticeUntil=0,lastActive:boolean|undefined;
+ let streamCue:{pendingUntil:number;shownUntil:number}|undefined;
  const id=installation(),marquee=new Marquee(),episodeMarquee=new Marquee(48);
  const resetMarquees=()=>{marquee.reset();episodeMarquee.reset();};
  const vp=()=>visible(prefs,privacy);
  const sessionStatus=(now:number)=>sessions?sessionState(now-sessionAt,sessions.total>0,sessionIssue):"unavailable";
- const sessionFresh=(now:number)=>sessionStatus(now)==="fresh";
  const countsFresh=(now:number)=>!!counts&&!countsIssue&&now-countsAt<=COUNTS_AGE;
  function resetData(){
   sessions=undefined;counts=undefined;sessionAt=countsAt=progressFreeze=failures=0;sessionIssue=countsIssue=undefined;
-  selected="";holdUntil=0;lastActive=undefined;resetMarquees();lastScene="";ack={};
+  selected="";holdUntil=0;streamCue=undefined;lastActive=undefined;resetMarquees();lastScene="";ack={};
  }
  function refresh(){
   if(restart){paint();return;}
@@ -60,7 +60,7 @@ function main():void{
   nextSettings=nextSession=nextCounts=0;paint();
  }
  function setPrivacy(){
-  privacy=!privacy;generation++;
+  privacy=!privacy;generation++;streamCue=undefined;
   try{localStorage.setItem("privacy",privacy?"on":"off");}catch{privacy=true;}
   // Keep only generic fresh playback data during the transition; old names cannot return.
   if(sessions)sessions={...sessions,items:sessions.items.map(s=>({...s,title:"LOADING",series:"",episode:"",user:"",device:""}))};
@@ -134,8 +134,11 @@ function main():void{
   }finally{busy=false;if(running)paint();}
  }
  function changeStream(delta:number,now:number){
-  if(!sessions||!sessionFresh(now)||!sessions.items.length)return;
-  selected=move(sessions.items,selected,delta);holdUntil=now+30000;resetMarquees();
+  // The last confirmed active list remains usable during a brief update.
+  if(!sessions||sessionStatus(now)==="unavailable"||sessions.items.length<2||!delta)return;
+  const target=move(sessions.items,selected,delta);
+  if(target===selected)return;
+  selected=target;holdUntil=now+30000;streamCue={pendingUntil:now+5000,shownUntil:0};resetMarquees();
  }
  function makeScene(now:number):Scene{
   const p=vp(),state=sessionStatus(now),fresh=state==="fresh",recovering=state==="recovering",cf=countsFresh(now),items=sessions?.items??[],total=state!=="unavailable"?(sessions?.total??0):0;
@@ -158,11 +161,12 @@ function main():void{
     selected=move(items,selected,1);resetMarquees();
     return makeScene(now);
    }
-   if(!drawing){marquee.advance(now);if(episode)episodeMarquee.advance(now);}
+   const hasCue=!!streamCue&&items.length>1&&now<(streamCue.shownUntil||streamCue.pendingUntil);
+   if(!drawing){marquee.advance(now);if(episode&&!hasCue)episodeMarquee.advance(now);}
    const itemIndex=Math.max(0,items.findIndex(x=>x.id===selected))+1;
    const estimated=progress(s,recovering?Math.min(progressFreeze||now,sessionAt+SESSION_AGE):now,true),position=estimated===null?null:s.paused===false?Math.floor(estimated/2)*2:Math.floor(estimated);
    const badge=privacy?"PRIVATE":total>items.length?itemIndex+"/"+items.length+"+":itemIndex+"/"+total;
-   return {...base,kind:"playing",title:marquee.title,offset:marquee.offset,episode:episode?episodeMarquee.title:"",episodeOffset:episodeMarquee.offset,refreshing:recovering,session:{...s,user:p.users?s.user:"",device:p.devices?s.device:""},position,badge,index:itemIndex,
+   return {...base,kind:"playing",title:marquee.title,offset:marquee.offset,episode:episode?episodeMarquee.title:"",episodeOffset:episodeMarquee.offset,refreshing:recovering,session:{...s,user:p.users?s.user:"",device:p.devices?s.device:""},position,badge,index:itemIndex,streamChange:hasCue?"STREAM "+itemIndex+"/"+items.length+(total>items.length?"+":""):undefined,
     footer:now<noticeUntil?notice:total>items.length?total+" STREAMS / "+items.length+" SHOWN":total>1?"TURN STREAM / OK PRIVACY":"START LIBRARY / OK PRIVACY"};
   }
   resetMarquees();
@@ -180,11 +184,12 @@ function main():void{
   if(Date.now()<drawRetry)return;
   const scene=makeScene(Date.now());
   const fingerprint=JSON.stringify({...scene,session:scene.session?{title:scene.session.title,user:scene.session.user,device:scene.session.device,paused:scene.session.paused,method:scene.session.method,duration:scene.session.duration,live:scene.session.live}:undefined});
-  const key=marquee.key,offset=scene.offset,episodeKey=episodeMarquee.key,epoch=generation;
+  const key=marquee.key,offset=scene.offset,episodeKey=episodeMarquee.key,epoch=generation,cue=streamCue;
   function acknowledge(){
    if(scene.kind!=="playing")return;
    const now=Date.now();marquee.acknowledge(key,offset,now);
-   if(scene.episode)episodeMarquee.acknowledge(episodeKey,scene.episodeOffset??0,now);
+   if(scene.streamChange&&cue&&cue===streamCue&&!cue.shownUntil)cue.shownUntil=now+1100;
+   if(scene.episode&&!scene.streamChange)episodeMarquee.acknowledge(episodeKey,scene.episodeOffset??0,now);
   }
   if(fingerprint===lastScene&&Object.keys(ack).length){acknowledge();return;}
   const elements=render(scene),next:Record<string,string>={};
@@ -211,7 +216,7 @@ function main():void{
   }
   if(event.key==="start"){
    if(!cfg||sessionStatus(now)==="unavailable"){refresh();return;}
-   autoView=!autoView;resetMarquees();paint();return;
+   autoView=!autoView;streamCue=undefined;resetMarquees();paint();return;
   }
   if(event.key==="ok"&&cfg&&!checking&&sessionStatus(now)!=="unavailable")setPrivacy();
  }

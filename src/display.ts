@@ -9,7 +9,7 @@ export type Scene={
  kind:"library"|"playing"|"message";
  title:string;status:string;badge:string;rows:string[];footer:string;
  counts?:Counts;libraryMask?:number;playingMask?:number;episode?:string;episodeOffset?:number;total:number;available:number;index:number;
- session?:Session;refreshing?:boolean;position?:number|null;offset:number;privateMode:boolean;
+ session?:Session;refreshing?:boolean;streamChange?:string;position?:number|null;offset:number;privateMode:boolean;
 };
 const white="#FFFFFFFF",grey="#B8B8B8FF",black="#000000FF";
 export function shortCount(n:number|null|undefined):string{
@@ -56,7 +56,8 @@ export function render(scene:Scene):Elements{
   scrollLine(a,title,offset,70,5);
   const state=s.paused===true?"II":s.paused===false?">":"?";
   const episode=scene.privateMode?"":scene.episode;
-  if(episode){
+  if(scene.streamChange)miniLine(b,scene.streamChange,4);
+  else if(episode){
    scrollLine(b,episode,scene.episodeOffset??0,48,4);
    const remaining=s.duration!=null&&scene.position!=null?time(Math.max(0,s.duration-scene.position)):"--:--";
    b.text(remaining,71-miniWidth(remaining),1,5,true,1,51,71);
