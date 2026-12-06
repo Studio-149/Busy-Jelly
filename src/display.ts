@@ -109,7 +109,8 @@ export function render(scene:Scene):Elements{
   drawMascot(a,false,scene.mascot,7,4,1);
   drawMascot(b,false,scene.mascot,7,-4,1);
   a.text(clip(scene.title,13),22,1,5,true);
-  b.text(clip(scene.status,13),22,1,4,true);
+  const status=clip(scene.status,13);
+  b.text(status,Math.min(22,b.width-1-miniWidth(status)),1,4,true);
  }else{
   miniLine(a,scene.title,5);
   miniLine(b,scene.status,scene.kind==="message"?7:4);
