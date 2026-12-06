@@ -23,6 +23,17 @@
       "description": "Trusted LAN only; credentials and data are unencrypted.",
       "default": false
     },
+    "display_mode": {
+      "type": "enum",
+      "label": "Display mode",
+      "description": "On both screens. Auto checks playback and totals. Now Playing Only checks playback. Library Only checks totals without monitoring playback.",
+      "default": "auto",
+      "options": [
+        {"value": "auto", "label": "Auto"},
+        {"value": "playing", "label": "Now Playing Only"},
+        {"value": "library", "label": "Library Only"}
+      ]
+    },
     "show_titles": {
       "type": "boolean",
       "label": "Both: Show media titles",

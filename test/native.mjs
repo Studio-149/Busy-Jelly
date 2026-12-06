@@ -125,13 +125,13 @@ try{
  const titles=Array.from({length:66},(_,episodeOffset)=>episodeBand(frontOf({kind:"playing",title:series,episode,episodeOffset,session:episodeSession,position:120})));
  check(await until(async()=>{const f=await screen();return times.some(x=>x.equals(timeBand(f)))&&titles.some(x=>x.equals(episodeBand(f)));}),"episode row includes remaining time and the progress rail");await shot("08-tv-episode");
  await key("start");
- check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY"))),"Library Only lights the episode count when Series is hidden");await shot("09-pinned-active");
+ check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY VIEW"))),"Temporary Library View lights the episode count when Series is hidden");await shot("09-pinned-active");
  f.failNextSession();
- check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY",true))),"temporary loss dims the episode count in place");
- check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY"))),"fresh episode reply restores the bright episode count");
+ check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY VIEW",true))),"temporary loss dims the episode count in place");
+ check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY VIEW"))),"fresh episode reply restores the bright episode count");
 
  await key("start");
- check(await until(async()=> (await top()).equals(tv.subarray(0,72*8*3))),"Start returns from Library Only to Now Playing");
+ check(await until(async()=> (await top()).equals(tv.subarray(0,72*8*3))),"Start returns from temporary Library View to Now Playing");
  const tvTop=tv.subarray(0,72*8*3);
  check(tvTop.subarray(72*7*3).every(x=>x===0),"front has no purple separator below the title");
  const shortMovie=movie("movie","SUNDAY FILM",{PlayState:{IsPaused:false,PositionTicks:36000000000,PlayMethod:"DirectPlay"}});
@@ -183,6 +183,33 @@ try{
   const back=await screen(1);
   return (await top()).equals(topFor("PRIVATE"))&&rearBands(back,57,72).length===0;
  }),"one OK clears both native identity rows");await shot("11-private-identities");
+ // Test the actual HTTP request stream, not just visible layouts. Force
+ // each allowed route to refresh and prove the other is still quiet.
+ const calls=(path)=>f.requests.filter(r=>r.path==="/media/"+path).length;
+ await setting({display_mode:"library",library_movies:true,library_series:true,library_episodes:true,library_songs:true});
+ check(await until(async()=> (await screen()).equals(frontOf({status:"PRIVATE"})),28000),"Library Only honors privacy without monitoring playback");
+ await key("ok");
+ check(await until(async()=> (await screen()).equals(library),24000),"Library Only gets totals with active media but no playback highlight");
+ const librarySessions=calls("Sessions"),libraryCounts=calls("Items/Counts");
+ await key("start");
+ check(await until(()=>calls("Items/Counts")>libraryCounts,18000),"Library Only Start refreshes counts");
+ await wait(4500);
+ check(calls("Sessions")===librarySessions,"Library Only makes zero session requests");
+
+ await setting({display_mode:"playing"});
+ check(await until(async()=> (await top()).equals(topFor("REAR CHECK")),28000),"Now Playing Only displays active playback");
+ const playerCounts=calls("Items/Counts"),playerSessions=calls("Sessions");
+ f.change([{Id:"idle"}]);
+ check(await until(async()=> (await screen()).equals(frontOf({status:"NO PLAYBACK"})),20000),"Now Playing Only does not fall back to library when idle");
+ const beforeRefresh=calls("Sessions");
+ await key("start");
+ check(await until(()=>calls("Sessions")>beforeRefresh,18000),"Now Playing Only Start refreshes sessions");
+ await wait(4500);
+ check(calls("Items/Counts")===playerCounts,"Now Playing Only makes zero count requests");
+
+ await setting({display_mode:"auto"});
+ check(await until(async()=> (await screen()).equals(library),28000),"Auto restores the library on idle");
+ check(calls("Items/Counts")>playerCounts&&calls("Sessions")>playerSessions,"Auto resumes both read-only endpoints");
  const launcher=async()=>(await(await req("/_emu/state")).json()).running;
  check((await launcher())?.id===id,"app running before Back");
  await key("back");check(await until(async()=>await launcher()===null,12000),"Back terminates native app");

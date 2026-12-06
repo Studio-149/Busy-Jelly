@@ -1,7 +1,8 @@
 import {libraryMask} from "./library.ts";
 export type Problem = "SETUP" | "BAD URL" | "HTTP LOCKED" | "AUTH FAILED" | "OFFLINE" | "BAD REPLY" | "NOT JELLYFIN" | "REPLY TOO LARGE" | "WAIT & RETRY" | "RESTART APP";
 export type Preferences = { titles:boolean; users:boolean; devices:boolean; totals:boolean; auto:boolean; scroll:boolean; cycle:boolean; sound:boolean };
-export type Config = { base:string; key:string; libraryMask:number; prefs:Preferences };
+export type DisplayMode = "auto" | "playing" | "library";
+export type Config = { base:string; key:string; mode:DisplayMode; libraryMask:number; prefs:Preferences };
 export const defaults:Preferences={titles:true,users:false,devices:false,totals:true,auto:true,scroll:true,cycle:true,sound:false};
 export const obj=(v:unknown):Record<string,unknown>=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const bool=(v:unknown,d:boolean)=>typeof v==="boolean"?v:d;
@@ -24,7 +25,7 @@ export function configOf(raw:unknown):Config {
  if(p[1]==="http"&&v.plain_http!==true)throw Error("HTTP LOCKED");
  if(!/^[\x21-\x7e]{1,128}$/.test(key))throw Error("AUTH FAILED");
  const prefix=path.replace(/\/web(?:\/index\.html)?$/,"");
- return {base:p[1]+"://"+host+(port?":"+port:"")+prefix,key,libraryMask:libraryMask(v),prefs:{
+ return {base:p[1]+"://"+host+(port?":"+port:"")+prefix,key,mode:v.display_mode==="playing"||v.display_mode==="library"?v.display_mode:"auto",libraryMask:libraryMask(v),prefs:{
   titles:bool(v.show_titles,true),users:bool(v.show_users,false),devices:bool(v.show_devices,false),totals:bool(v.show_totals,true),
   auto:true,scroll:true,cycle:bool(v.auto_cycle,true),sound:bool(v.notification_sounds,false)
  }};

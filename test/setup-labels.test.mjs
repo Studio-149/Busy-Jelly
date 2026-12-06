@@ -16,3 +16,10 @@ test("Setup labels make screen and audio scope visible without descriptions", ()
     assert.doesNotMatch(fields[key].label, /^(Both|Front|Rear|Audio): /, key);
   }
 });
+
+test("Display mode offers three polling policies without a settings reset",()=>{
+ const mode=JSON.parse(readFileSync(new URL("../src/appmeta/settings.json",import.meta.url),"utf8"));
+ assert.equal(mode.version,1);
+ assert.deepEqual(mode.fields.display_mode.options.map(o=>o.value),["auto","playing","library"]);
+ assert.equal(mode.fields.display_mode.default,"auto");
+});

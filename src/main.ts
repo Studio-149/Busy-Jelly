@@ -85,7 +85,9 @@ function main():void{
  async function poll(){
   if(!running||busy||restart)return;
   const now=Date.now();
-  const work=now>=nextSettings?"settings":remote&&now>=nextSession?"sessions":remote&&vp().totals&&cfg?.libraryMask&&now>=nextCounts?"counts":null;
+  const work=now>=nextSettings?"settings"
+   :remote&&cfg&&cfg.mode!=="library"&&now>=nextSession?"sessions"
+   :remote&&cfg&&cfg.mode!=="playing"&&vp().totals&&cfg.libraryMask&&now>=nextCounts?"counts":null;
   if(!work)return;
   busy=true;const epoch=generation;
   try{
@@ -94,8 +96,10 @@ function main():void{
     const values=await device.AppsSettingsGet({app_id:manifest.id},{timeout:2000});
     if(!running||epoch!==generation)return;
     const next=configOf(values.values);
-    const changed=!cfg||cfg.base!==next.base||cfg.key!==next.key||JSON.stringify(cfg.prefs)!==JSON.stringify(next.prefs);
+    const modeChanged=cfg?.mode!==next.mode;
+    const changed=!cfg||modeChanged||cfg.base!==next.base||cfg.key!==next.key||JSON.stringify(cfg.prefs)!==JSON.stringify(next.prefs);
     if(changed){
+     if(modeChanged)autoView=true;
      generation++;resetData();prefs=next.prefs;
      cfg=next;remote=client(next,id,manifest.version);
      nextSession=nextCounts=0;
@@ -151,11 +155,19 @@ function main():void{
    const why=configIssue??"SETUP";
    return {...base,title:"BUSY JELLY",status:checking?"CHECKING":why,rows:checking?["Reading native settings","No remote changes"]:setupHelp[why],footer:"START RETRY / BACK"};
   }
+  const tiles=cfg.libraryMask;
+  if(cfg.mode==="library"){
+   const footer=restart?"BACK TO EXIT":"START REFRESH / OK PRIVACY";
+   if(!p.totals||!tiles)return {...base,status:privacy?"PRIVATE":"TOTALS OFF",rows:["Library totals hidden","Playback not monitored"],footer};
+   if(!cf)return {...base,title:"LIBRARY",status:countsIssue??"LOADING STATS",rows:countsIssue?(setupHelp[countsIssue]??["Counts unavailable"]):["Waiting for library counts"],footer};
+   return {...base,kind:"library",title:"LIBRARY ONLY",badge:"TOTALS",counts,libraryMask:tiles,rows:
+    shownCategories(tiles).map(v=>libraryCountRow(v.label,v.short,counts?.[v.key])),footer};
+  }
   if(state==="unavailable"){
    const why=sessionIssue??(sessions?"STREAM STALE":"CONNECTING");
    return {...base,title:"BUSY JELLY",status:why,badge:privacy?"PRIVATE":"",rows:sessionIssue?setupHelp[sessionIssue]:["Waiting for fresh sessions","No idle state assumed"],footer:restart?"BACK TO EXIT":"START TO RETRY"};
   }
-  if(autoView&&s){
+  if((cfg.mode==="playing"||autoView)&&s){
    const episode=p.titles&&s.series?s.episode??"":"";
    const title=p.titles?(episode?s.series!:s.title):privacy?"PRIVATE":"MEDIA";
    const identity=s.id+"\n"+s.mediaId;
@@ -170,14 +182,14 @@ function main():void{
    const estimated=progress(s,recovering?Math.min(progressFreeze||now,sessionAt+SESSION_AGE):now,true),position=estimated===null?null:s.paused===false?Math.floor(estimated/2)*2:Math.floor(estimated);
    const badge=privacy?"PRIVATE":total>items.length?itemIndex+"/"+items.length+"+":itemIndex+"/"+total;
    return {...base,kind:"playing",title:marquee.title,offset:marquee.offset,episode:episode?episodeMarquee.title:"",episodeOffset:episodeMarquee.offset,refreshing:recovering,session:{...s,user:p.users?s.user:"",device:p.devices?s.device:""},position,badge,index:itemIndex,streamChange:hasCue?"STREAM "+itemIndex+"/"+items.length+(total>items.length?"+":""):undefined,
-    footer:now<noticeUntil?notice:total>items.length?total+" STREAMS / "+items.length+" SHOWN":total>1?"TURN STREAM / OK PRIVACY":"START LIBRARY / OK PRIVACY"};
+    footer:now<noticeUntil?notice:total>items.length?total+" STREAMS / "+items.length+" SHOWN":total>1?"TURN STREAM / OK PRIVACY":cfg.mode==="playing"?"START REFRESH / OK PRIVACY":"START LIBRARY / OK PRIVACY"};
   }
   resetMarquees();
+  if(cfg.mode==="playing")return {...base,status:"NO PLAYBACK",rows:["Watching for active streams","Library is off in Setup"],footer:"START REFRESH / OK PRIVACY"};
   const label=recovering?"UPDATING":total===1?"1 ACTIVE":total>1?total+" ACTIVE":"IDLE";
-  const tiles=cfg.libraryMask;
   if(!p.totals||!tiles)return {...base,kind:"message",title:"BUSY JELLY",status:privacy?"PRIVATE":label,badge:label,rows:["LIBRARY TOTALS HIDDEN",label],footer:"START AUTO / OK PRIVACY"};
   if(!cf)return {...base,kind:"message",title:"LIBRARY",status:countsIssue?"STATS STALE":"LOADING STATS",badge:label,rows:[label,countsIssue?"Counts unavailable":"Waiting for library counts"],footer:"START AUTO / OK PRIVACY"};
-  return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY ONLY",status:label,badge:label,counts,libraryMask:tiles,playingMask:sessions?.playing??0,refreshing:recovering,rows:
+  return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY VIEW",status:label,badge:label,counts,libraryMask:tiles,playingMask:sessions?.playing??0,refreshing:recovering,rows:
    shownCategories(tiles).map(v=>libraryCountRow(v.label,v.short,counts?.[v.key])),
    footer:now<noticeUntil?notice:autoView?"AUTO / OK PRIVACY":"START AUTO / OK PRIVACY"};
  }
@@ -210,7 +222,7 @@ function main():void{
   if(!running)return;
   const now=Date.now();
   if(event.key==="encoder"){
-   if(autoView)changeStream(event.delta,now);
+   if(cfg?.mode==="playing"||(cfg?.mode==="auto"&&autoView))changeStream(event.delta,now);
    paint();return;
   }
   if(event.action!=="short")return;
@@ -218,10 +230,10 @@ function main():void{
    running=false;generation++;clearInterval(timer);stopAudio();setTimeout(unbind,0);return;
   }
   if(event.key==="start"){
-   if(!cfg||sessionStatus(now)==="unavailable"){refresh();return;}
+   if(!cfg||cfg.mode!=="auto"||sessionStatus(now)==="unavailable"){refresh();return;}
    autoView=!autoView;streamCue=undefined;resetMarquees();paint();return;
   }
-  if(event.key==="ok"&&cfg&&!checking&&sessionStatus(now)!=="unavailable")setPrivacy();
+  if(event.key==="ok"&&cfg&&!checking&&(cfg.mode==="library"||sessionStatus(now)!=="unavailable"))setPrivacy();
  }
  const unbind=listen("input",handle);
  const timer=setInterval(()=>{
