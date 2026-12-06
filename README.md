@@ -2,7 +2,7 @@
 
 Your media server, at a glance.
 
-Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Development version 0.1.2 — not yet a published app.** The current implementation is read-only and runs directly on the Bar.
+Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Development version 0.1.5. Not published in the BUSY Apps Catalog.** The current implementation is read-only and runs directly on the Bar.
 
 ![Original jellyfish launcher icons](docs/icon-preview.png)
 
@@ -34,6 +34,6 @@ npm test
 npm run build
 ```
 
-Node 24.16.0. Expected archive: `dist/dev.studio149.busyjelly.tgz`. Use the separate official emulator checkout and `BUSY_EMULATOR_DIR=/path/to/emulator npm run test:native` to exercise synthetic states. See [development contract](docs/DEVELOPMENT.md) and [validation](docs/VALIDATION.md). The 0.1.0 tested revision passed [16 focused tests and a clean build](https://github.com/Studio-149/Busy-Jelly/actions/runs/47602219381) and [17 official emulator checks](https://github.com/Studio-149/Busy-Jelly/actions/runs/47602219403). [Native synthetic screenshots/report](https://github.com/Studio-149/Busy-Jelly/actions/runs/47602219403/artifacts/15968100007). The streamed JSON projection intentionally bounds response size and keeps only needed fields; oversized replies can require relaunch. Real server and physical device qualification remain separate gates.
+Node 24.16.0. Expected archive: `dist/dev.studio149.busyjelly.tgz`. Use the separate official emulator checkout and `BUSY_EMULATOR_DIR=/path/to/emulator npm run test:native` to exercise synthetic states. See [development contract](docs/DEVELOPMENT.md) and [validation](docs/VALIDATION.md). The [0.1.5 implementation](https://github.com/Studio-149/Busy-Jelly/commit/6cf9151ce75f27e3dccb7bc4ffc6011e89067985) passed [CI and build](https://github.com/Studio-149/Busy-Jelly/actions/runs/47642500772) and [stock emulator checks](https://github.com/Studio-149/Busy-Jelly/actions/runs/47642500690). [Synthetic screenshots and report](https://github.com/Studio-149/Busy-Jelly/actions/runs/47642500690/artifacts/15983949214). The physical Bar matched live Jellyfin library totals over trusted HTTPS. Playback markers were tested with synthetic streams. The streaming parser bounds response size and keeps only needed fields; oversized replies can require relaunch.
 
 No companion, Studio 149 account, external relay or telemetry. [Privacy](docs/PRIVACY.md) · [MIT License](LICENSE) · [Bundled notices](src/THIRD_PARTY_NOTICES.txt). Busy Jelly is not affiliated with Jellyfin or BUSY.
