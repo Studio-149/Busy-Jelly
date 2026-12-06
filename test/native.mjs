@@ -119,6 +119,22 @@ try{
  check(await until(async()=> (await screen()).equals(layout(4,2,"LIBRARY ONLY"))),"Library Only marks Episodes when Series is hidden and an episode plays");await shot("09-pinned-active");
  await key("start");
  check(await until(async()=> (await top()).equals(tv.subarray(0,72*8*3))),"Start returns from Library Only to Now Playing");
+ const tvTop=tv.subarray(0,72*8*3);
+ check(tvTop.subarray(72*7*3).every(x=>x===0),"front has no purple separator below the title");
+ const shortMovie=movie("movie","SUNDAY FILM",{PlayState:{IsPaused:false,PositionTicks:36000000000,PlayMethod:"DirectPlay"}});
+ f.change([shortMovie]);
+ check(await until(async()=> (await top()).equals(topFor("SUNDAY FILM"))),"movie begins playing");
+ f.failNextSession();
+ const recoveryFront=Array.from({length:25},(_,i)=>frontOf({kind:"playing",title:"SUNDAY FILM",session:sample,position:3600+i*2,refreshing:true}));
+ check(await until(async()=>{const now=await screen();return recoveryFront.some(frame=>frame.equals(now));}),"transient error retains the current title with an unconfirmed play state");
+
+ const movieRail=(f)=>f.subarray(72*15*3);
+ check(movieRail(await screen()).some(x=>x!==0),"one progress rail remains during a retry");
+ check(await until(async()=>{const now=await screen();return now.subarray(0,72*8*3).equals(topFor("SUNDAY FILM"))&&!recoveryFront.some(x=>x.equals(now));},9000),"successful retry restores the play icon");
+ f.delayNextSession(16500);
+ check(await until(async()=>{const now=await screen();return recoveryFront.some(x=>x.equals(now));},24000),"a slow poll does not replace playback with STREAM STALE");
+ check(await until(async()=>{const now=await screen();return now.subarray(0,72*8*3).equals(topFor("SUNDAY FILM"))&&!recoveryFront.some(x=>x.equals(now));},8500),"slow successful poll recovers in place");
+
  await key("ok");await key("ok");
  check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"quick privacy hides both episode and series titles");
  const launcher=async()=>(await(await req("/_emu/state")).json()).running;

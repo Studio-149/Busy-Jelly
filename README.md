@@ -2,7 +2,7 @@
 
 Your media server, at a glance.
 
-Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Development version 0.1.5. Not published in the BUSY Apps Catalog.** The current implementation is read-only and runs directly on the Bar.
+Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Development version 0.1.6. Not published in the BUSY Apps Catalog.** The current implementation is read-only and runs directly on the Bar.
 
 ![Original jellyfish launcher icons](docs/icon-preview.png)
 
@@ -16,14 +16,14 @@ Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Develo
 ## Use it
 
 - Library: one tile spans the front, two or three use equal columns, and four use a 2×2 grid. These are aggregate Movies, Series, Episodes and Songs totals, not individual libraries. Large front numbers abbreviate only when needed; the rear shows exact totals and active stream count. Unknown counts are not shown as zero.
-- Automatic Now Playing: scrolling title, playing/paused indicator, elapsed and total time, progress; the rear adds playback method and optional names/devices. For TV, the front has separate scrolling rows for series and episode, plus remaining time and progress. Unknown durations and live streams do not invent percentages. Hours are marked H on the display.
+- Automatic Now Playing: scrolling title, playing/paused indicator, elapsed and total time, and one bottom progress bar; the rear adds playback method and optional names/devices. For TV, the front has separate scrolling rows for series and episode, plus remaining time and progress. Unknown durations and live streams do not invent percentages. Hours are marked H on the display.
 - Turn the wheel to select a stream; automatic cycling waits for a complete readable title scroll, with a manual selection hold. The app shows up to 12 streams in a stable order and reports the full observed active count (max 128 response entries).
 - **Start/Pause** toggles **Auto Now Playing** (switches to playback when it starts) and **Library Only** (keeps library counts on screen; a tiny ▶ marks the visible tile whose type is playing). It never pauses Jellyfin. **OK** opens Quick Privacy, view mode, Refresh and Setup Help. **Back** returns or exits.
 - To choose library tiles, open **Bar Web UI → Apps → Busy Jelly → Settings**. Toggle **Library: Movies**, **Series**, **Episodes** or **Songs**. Changes apply on the next settings poll; no app restart is needed.
 - Long titles scroll on the front and appear in overlapping pages on the rear, with a hold at each end. The front adjusts its scroll step to display acknowledgements so slow draws do not build a queue. Identical session polls preserve scroll position; the display advances only after acknowledgement. The compact original font uppercases/transliterates common Latin accents, substitutes unsupported glyphs with ?, and limits displayed title text to 256 characters.
 - Web settings begin with Connection, followed by Privacy and then the two optional playback controls (cycle and sound). Privacy includes independent title, user, device and library-count visibility; usernames and devices are off by default. Quick Privacy hides all these on both screens and survives restart. A draw already in flight cannot be recalled; a redacted frame is prioritized next. Optional transition sounds default off and are suppressed in Quick Privacy.
 
-The foreground monitor polls sessions about every 6 seconds, counts about every 2 minutes and local settings about every 15 seconds; slow or failed requests extend these intervals. Status and counts have separate freshness. No fresh session response means no idle claim or old title shown. No background monitoring while closed.
+The foreground monitor waits about 3 seconds after an ordinary session reply before polling again; slower replies increase that gap. Counts refresh about every 2 minutes and local settings about every 15 seconds. During a short session interruption the current playback view stays visible, but its progress freezes and the active playback cue is suppressed. A sustained failure replaces the playback screen with the connection status. The app never reports idle without a successful session response. No background monitoring while closed.
 
 ## Develop
 

@@ -206,3 +206,17 @@ test("movie and music cues occupy their own tile; a paused episode has no play c
  assert.equal(image[0][3][13],"8"); assert.notEqual(image[0][3][49],"8");
  assert.notEqual(image[1][3][13],"8"); assert.equal(image[1][3][49],"8");
 });
+
+test("playback retries are bounded, retain only recent active state, and never mask hard failures",async()=>{
+ const {sessionDelay,sessionRetry,sessionState}=await import("../src/session-timing.ts");
+ assert.deepEqual([15,3999,12000].map(sessionDelay),[3000,3999,8000]);
+ assert.deepEqual([1,2,3,4].map(n=>sessionRetry("OFFLINE",n)),[2500,5000,7500,8000]);
+ assert.equal(sessionRetry("WAIT & RETRY",1),30000);
+ assert.equal(sessionState(18000,true),"fresh");
+ assert.equal(sessionState(18001,true),"recovering");
+ assert.equal(sessionState(36001,true),"unavailable");
+ assert.equal(sessionState(3200,true,"OFFLINE"),"recovering");
+ assert.equal(sessionState(3200,false,"OFFLINE"),"unavailable");
+ for(const issue of ["AUTH FAILED","NOT JELLYFIN","REPLY TOO LARGE","WAIT & RETRY","RESTART APP"])
+  assert.equal(sessionState(3200,true,issue),"unavailable");
+});

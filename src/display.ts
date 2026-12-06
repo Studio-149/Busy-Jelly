@@ -8,7 +8,7 @@ export type Scene={
  kind:"library"|"playing"|"message"|"menu";
  title:string;status:string;badge:string;rows:string[];footer:string;
  counts?:Counts;libraryMask?:number;playingMask?:number;episode?:string;episodeOffset?:number;total:number;available:number;index:number;
- session?:Session;position?:number|null;offset:number;privateMode:boolean;
+ session?:Session;refreshing?:boolean;position?:number|null;offset:number;privateMode:boolean;
 };
 const white="#FFFFFFFF",grey="#B8B8B8FF",black="#000000FF";
 export function shortCount(n:number|null|undefined):string{
@@ -57,15 +57,14 @@ export function render(scene:Scene):Elements{
  if(playing){
   const s=scene.session!,title=scene.title,offset=scene.offset;
   scrollLine(a,title,offset,70,5);
-  a.rect(1,7,70,1,10);
-  const state=s.paused===true?"II":s.paused===false?">":"?";
+  const state=scene.refreshing?"?":s.paused===true?"II":s.paused===false?">":"?";
   const episode=scene.privateMode?"":scene.episode;
   if(episode){
    scrollLine(b,episode,scene.episodeOffset??0,48,4);
    const remaining=s.duration!=null&&scene.position!=null?time(Math.max(0,s.duration-scene.position)):"--:--";
    b.text(remaining,71-miniWidth(remaining),1,5,true,1,51,71);
   }else{
-   b.text(state,1,1,s.paused===true?7:8,true);
+   b.text(state,1,1,scene.refreshing?10:s.paused===true?7:8,true);
   const idx=scene.total>1?String(scene.index)+"/"+String(scene.available):"";
   b.text(idx,11,1,3,true,1,10,26);
   const elapsed=s.live?"LIVE":time(scene.position),end=s.live?"":time(s.duration);
@@ -73,9 +72,9 @@ export function render(scene:Scene):Elements{
   b.text(end,71-miniWidth(end),1,4,true,1,51,71);
   }
   b.rect(1,7,70,1,10);
-  if(s.duration!==null&&scene.position!=null)b.rect(1,7,Math.max(0,Math.min(70,Math.floor(scene.position/s.duration*70))),1,s.paused?7:3);
-  else if(s.live)b.rect(1,7,5,1,8);
-  header=s.paused===true?"PAUSED":s.paused===false?"NOW PLAYING":"PLAYBACK";
+  if(s.duration!==null&&scene.position!=null)b.rect(1,7,Math.max(0,Math.min(70,Math.floor(scene.position/s.duration*70))),1,scene.refreshing?2:s.paused?7:3);
+  else if(s.live&&!scene.refreshing)b.rect(1,7,5,1,8);
+  header=scene.refreshing?"UPDATING":s.paused===true?"PAUSED":s.paused===false?"NOW PLAYING":"PLAYBACK";
   // Native rear text changes by readable pages, not for each front pixel step.
   const at=Math.min(Math.floor(offset/84)*14,Math.max(0,title.length-40));
   const page=title.slice(at,at+40);

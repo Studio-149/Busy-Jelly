@@ -7,11 +7,12 @@ import {move,progress,select} from "./model.ts";
 import type {Counts,SessionList} from "./model.ts";
 import {Marquee} from "./marquee.ts";
 import {libraryCountRow,shownCategories} from "./library.ts";
+import {SESSION_AGE,sessionDelay,sessionRetry,sessionState} from "./session-timing.ts";
 import {render} from "./display.ts";
 import type {Scene} from "./display.ts";
 
-const SESSION_EVERY=6000,COUNTS_EVERY=120000,SETTINGS_EVERY=15000;
-const SESSION_AGE=18000,COUNTS_AGE=180000;
+const COUNTS_EVERY=120000,SETTINGS_EVERY=15000;
+const COUNTS_AGE=180000;
 const setupHelp:Record<Problem,string[]>={
  "SETUP":["Open BAR Web UI > Apps","Choose Busy Jelly settings","Enter server URL and API key","Use Jellyfin Dashboard > API","START to reload and test"],
  "BAD URL":["Use https://host[:port]","Include proxy base if needed","No login, query or fragment","Edit Busy Jelly settings","START to retry"],
@@ -39,7 +40,7 @@ function main():void{
  let cfg:Config|undefined,remote:ReturnType<typeof client>|undefined;
  let prefs=defaults,privacy=readPrivacy(),autoView=true,view:"home"|"menu"|"help"="home",menu=0;
  let sessions:SessionList|undefined,counts:Counts|undefined,selected="",holdUntil=0;
- let sessionAt=0,countsAt=0,sessionIssue:Problem|undefined,countsIssue:Problem|undefined,configIssue:Problem|undefined;
+ let sessionAt=0,countsAt=0,failures=0,progressFreeze=0,sessionIssue:Problem|undefined,countsIssue:Problem|undefined,configIssue:Problem|undefined;
  let nextSettings=0,nextSession=0,nextCounts=0,checking=true,busy=false,running=true,restart=false,generation=0;
  let drawing=false,dirty=false,drawRetry=0,ack:Record<string,string>={},audioBusy=false,audioUntil=0,lastScene="";
  let notice="",noticeUntil=0,lastActive:boolean|undefined;
@@ -48,10 +49,11 @@ function main():void{
  const mode=()=>autoView?"AUTO":"LIBRARY ONLY";
  const options=()=>[privacy?"PRIVACY OFF":"PRIVACY ON",autoView?"LIBRARY ONLY":"AUTO NOW PLAYING","REFRESH","SETUP HELP"];
  const vp=()=>visible(prefs,privacy);
- const sessionFresh=(now:number)=>!!sessions&&!sessionIssue&&now-sessionAt<=SESSION_AGE;
+ const sessionStatus=(now:number)=>sessions?sessionState(now-sessionAt,sessions.total>0,sessionIssue):"unavailable";
+ const sessionFresh=(now:number)=>sessionStatus(now)==="fresh";
  const countsFresh=(now:number)=>!!counts&&!countsIssue&&now-countsAt<=COUNTS_AGE;
  function resetData(){
-  sessions=undefined;counts=undefined;sessionAt=countsAt=0;sessionIssue=countsIssue=undefined;
+  sessions=undefined;counts=undefined;sessionAt=countsAt=progressFreeze=failures=0;sessionIssue=countsIssue=undefined;
   selected="";holdUntil=0;lastActive=undefined;resetMarquees();lastScene="";ack={};
  }
  function refresh(){
@@ -109,8 +111,8 @@ function main():void{
      if(!running||epoch!==generation)return;
      const active=result.total>0;
      if(lastActive!==undefined&&lastActive!==active){notify(active?"PLAYBACK STARTED":"PLAYBACK ENDED");cue();}
-     lastActive=active;sessions=result;sessionAt=Date.now();sessionIssue=undefined;
-     selected=select(result.items,selected);nextSession=sessionAt+SESSION_EVERY;
+     lastActive=active;sessions=result;sessionAt=Date.now();sessionIssue=undefined;failures=progressFreeze=0;
+     selected=select(result.items,selected);nextSession=sessionAt+sessionDelay(sessionAt-now);
     }else{
      const result=await c.counts(wanted);
      if(!running||epoch!==generation)return;
@@ -123,7 +125,9 @@ function main():void{
    if(work==="settings"){
     configIssue=why;checking=false;cfg=undefined;remote=undefined;generation++;resetData();
     nextSettings=Date.now()+SETTINGS_EVERY;stopAudio();
-   }else if(work==="sessions"){sessionIssue=why;nextSession=Date.now()+backoff;lastActive=undefined;}
+   }else if(work==="sessions"){
+    progressFreeze||=Date.now();sessionIssue=why;nextSession=Date.now()+sessionRetry(why,++failures);
+   }
    else{countsIssue=why;nextCounts=Date.now()+backoff;}
    if(why==="AUTH FAILED"||why==="WAIT & RETRY"){
     sessionIssue=countsIssue=why;nextSession=nextCounts=Date.now()+backoff;lastActive=undefined;
@@ -136,7 +140,7 @@ function main():void{
   selected=move(sessions.items,selected,delta);holdUntil=now+30000;resetMarquees();
  }
  function makeScene(now:number):Scene{
-  const p=vp(),fresh=sessionFresh(now),cf=countsFresh(now),items=sessions?.items??[],total=fresh?(sessions?.total??0):0;
+  const p=vp(),state=sessionStatus(now),fresh=state==="fresh",recovering=state==="recovering",cf=countsFresh(now),items=sessions?.items??[],total=state!=="unavailable"?(sessions?.total??0):0;
   const base:Scene={kind:"message",title:"BUSY JELLY",status:"CONNECT",badge:privacy?"PRIVATE":"",rows:[],footer:"START RETRY",total,available:items.length,index:1,offset:0,privateMode:privacy};
   const s=items.find(x=>x.id===selected);
   if(view==="menu"){
@@ -147,7 +151,7 @@ function main():void{
    const why=configIssue??"SETUP";
    return {...base,title:"BUSY JELLY",status:checking?"CHECKING":why,rows:checking?["Reading native settings","No remote changes"]:setupHelp[why],footer:"START RETRY / BACK"};
   }
-  if(!fresh){
+  if(state==="unavailable"){
    const why=sessionIssue??(sessions?"STREAM STALE":"CONNECTING");
    return {...base,title:"BUSY JELLY",status:why,badge:privacy?"PRIVATE":"",rows:sessionIssue?setupHelp[sessionIssue]:["Waiting for fresh sessions","No idle state assumed"],footer:"START REFRESH / OK"};
   }
@@ -156,23 +160,23 @@ function main():void{
    const title=p.titles?(episode?s.series!:s.title):privacy?"PRIVATE":"MEDIA";
    const identity=s.id+"\n"+s.mediaId;
    marquee.sync(identity,title,p.scroll,now);episodeMarquee.sync(identity,episode,p.scroll,now);
-   if(p.cycle&&items.length>1&&now>=holdUntil&&marquee.ready(now)&&(!episode||episodeMarquee.ready(now))){
+   if(fresh&&p.cycle&&items.length>1&&now>=holdUntil&&marquee.ready(now)&&(!episode||episodeMarquee.ready(now))){
     selected=move(items,selected,1);resetMarquees();
     return makeScene(now);
    }
    if(!drawing){marquee.advance(now);if(episode)episodeMarquee.advance(now);}
    const itemIndex=Math.max(0,items.findIndex(x=>x.id===selected))+1;
-   const estimated=progress(s,now,true),position=estimated===null?null:s.paused===false?Math.floor(estimated/2)*2:Math.floor(estimated);
+   const estimated=progress(s,recovering?Math.min(progressFreeze||now,sessionAt+SESSION_AGE):now,true),position=estimated===null?null:s.paused===false?Math.floor(estimated/2)*2:Math.floor(estimated);
    const badge=privacy?"PRIVATE":total>items.length?itemIndex+"/"+items.length+"+":itemIndex+"/"+total;
-   return {...base,kind:"playing",title:marquee.title,offset:marquee.offset,episode:episode?episodeMarquee.title:"",episodeOffset:episodeMarquee.offset,session:{...s,user:p.users?s.user:"",device:p.devices?s.device:""},position,badge,index:itemIndex,
+   return {...base,kind:"playing",title:marquee.title,offset:marquee.offset,episode:episode?episodeMarquee.title:"",episodeOffset:episodeMarquee.offset,refreshing:recovering,session:{...s,user:p.users?s.user:"",device:p.devices?s.device:""},position,badge,index:itemIndex,
     footer:now<noticeUntil?notice:total>items.length?total+" STREAMS / "+items.length+" SHOWN":total>1?"TURN STREAM / OK":"START LIBRARY / OK"};
   }
   resetMarquees();
-  const label=total===1?"1 ACTIVE":total>1?total+" ACTIVE":"IDLE";
+  const label=recovering?"UPDATING":total===1?"1 ACTIVE":total>1?total+" ACTIVE":"IDLE";
   const tiles=cfg.libraryMask;
   if(!p.totals||!tiles)return {...base,kind:"message",title:"BUSY JELLY",status:privacy?"PRIVATE":label,badge:label,rows:["LIBRARY TOTALS HIDDEN",label],footer:"START AUTO / OK"};
   if(!cf)return {...base,kind:"message",title:"LIBRARY",status:countsIssue?"STATS STALE":"LOADING STATS",badge:label,rows:[label,countsIssue?"Counts unavailable":"Waiting for library counts"],footer:"OK OPTIONS"};
-  return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY ONLY",status:label,badge:label,counts,libraryMask:tiles,playingMask:sessions?.playing??0,rows:
+  return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY ONLY",status:label,badge:label,counts,libraryMask:tiles,playingMask:fresh?sessions?.playing??0:0,rows:
    shownCategories(tiles).map(v=>libraryCountRow(v.label,v.short,counts?.[v.key])),
    footer:now<noticeUntil?notice:autoView?"AUTO / OK OPTIONS":"START AUTO / OK OPTIONS"};
  }
@@ -214,7 +218,7 @@ function main():void{
    running=false;generation++;clearInterval(timer);stopAudio();setTimeout(unbind,0);return;
   }
   if(event.key==="start"){
-   if(view==="help"||!cfg||!sessionFresh(now)){refresh();return;}
+   if(view==="help"||!cfg||sessionStatus(now)==="unavailable"){refresh();return;}
    if(view==="menu"){view="home";paint();return;}
    autoView=!autoView;resetMarquees();paint();return;
   }

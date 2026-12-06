@@ -75,3 +75,9 @@ The four consecutive Library switches are native web settings. The app applies t
 The 72×16 front uses a full-width tile for one category, equal columns for two and three, and a 2×2 grid for four. It uses exact integers when they fit and compact values when they do not; the rear preserves exact totals. The categories are aggregate media types and do not enumerate Jellyfin libraries.
 
 Playing markers use the projected session type, not extra requests. Films and music mark their own visible tiles; an episode marks Series, or Episodes if Series is hidden. Hidden categories do not relocate a marker to an unrelated tile. Paused and unknown playback states do not show a play marker. Unit tests cover multi-type playback, very large counts, and each layout. Stock native coverage checks real pixels for each tile-count setting and the Series-to-Episodes fallback with a synthetic title.
+
+### 0.1.6: resilient Now Playing
+
+A successful fast response schedules the next session check in three seconds; slower responses increase the wait to keep device load bounded. A short gap or transient failure no longer wipes an already active playback view. The progress position freezes and the play cue is no longer asserted while the rear says UPDATING. An outage longer than the bounded grace period, an authentication error, or a terminal protocol error still replaces playback with the connection status. The front has one progress rail at the bottom, not a second line under the title. No Jellyfin settings or playback are changed by the Bar app.
+
+Type checking and 25 focused tests passed. The stock emulator passed 34 checks including the upgrade from 0.1.5, mixed library layouts, separate episode titles, a transient 503, and a 16.5-second synthetic session delay. A read-only sample on the home Bar reproduced the old error during live playback: 4 of 20 sampled 0.1.5 frames showed STREAM STALE. No test changed Jellyfin playback or history.
