@@ -1,0 +1,7 @@
+# Privacy design (planned)
+
+Busy Jelly will communicate directly with the user's configured Jellyfin server to retrieve aggregate library counts and playback sessions. No Studio 149 relay, account, analytics or telemetry. No media or playback mutation requests. The server may return personal viewing metadata even when display toggles are off; those toggles control display, not server permissions or response contents. Keep only necessary data in memory, discard unused fields and avoid persistent viewing history. Never include credentials or personal media names in logs, test fixtures or catalog captures.
+
+The API key is potentially privileged. Use a separate revocable key; keep it in native app settings, marked sensitive where supported, and protect access to the Bar UI/API. Masking is not evidence of encryption at rest. Prefer trusted HTTPS; explicitly opted-in HTTP sends the credential and metadata without encryption. Never bypass certificate verification or follow redirects to another origin. Revoke the key in Jellyfin when removing access.
+
+Default username/device visibility off, titles and library totals on; quick privacy mode overrides all personal metadata and library totals on both displays, persists locally, and must suppress delayed redraws. Document verified settings storage and actual runtime behavior before release. This is a design document, not a claim that code is already implemented.
