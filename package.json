@@ -1,0 +1,31 @@
+{
+  "name": "dev.studio149.busyjelly",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Standalone Jellyfin monitor for BUSY Bar.",
+  "author": "Studio 149",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "build": "busy-cli build",
+    "app:install": "busy-cli app install",
+    "app:uninstall": "busy-cli app uninstall",
+    "app:run": "busy-cli app run",
+    "app:stop": "busy-cli app stop",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "devDependencies": {
+    "@busy-app/cli": "0.6.0",
+    "typescript": "6.0.3",
+    "vite": "8.1.6"
+  },
+  "dependencies": {
+    "@busy-app/busy-lib": "0.21.1"
+  },
+  "overrides": {
+    "vite": "$vite"
+  }
+}

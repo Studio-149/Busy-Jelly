@@ -1,0 +1,75 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "address": {
+      "type": "string",
+      "label": "Jellyfin server URL",
+      "description": "Final server base URL, with scheme, port and proxy prefix.",
+      "default": "",
+      "max_length": 180
+    },
+    "api_key": {
+      "type": "string",
+      "label": "Jellyfin API key",
+      "description": "Dedicated revocable key; may grant administrator-level access.",
+      "default": "",
+      "max_length": 128,
+      "sensitive": true
+    },
+    "show_titles": {
+      "type": "boolean",
+      "label": "Show media titles",
+      "description": "Include series, episode and artist names.",
+      "default": true
+    },
+    "show_users": {
+      "type": "boolean",
+      "label": "Show usernames",
+      "description": "Show who is watching or listening.",
+      "default": false
+    },
+    "show_devices": {
+      "type": "boolean",
+      "label": "Show device names",
+      "description": "Show the playback device or client.",
+      "default": false
+    },
+    "show_totals": {
+      "type": "boolean",
+      "label": "Show library totals",
+      "description": "Display aggregate library counts.",
+      "default": true
+    },
+    "auto_now_playing": {
+      "type": "boolean",
+      "label": "Automatic Now Playing",
+      "description": "Switch from library totals when media plays.",
+      "default": true
+    },
+    "scroll_titles": {
+      "type": "boolean",
+      "label": "Scroll long titles",
+      "description": "Reveal long names in a bounded viewport.",
+      "default": true
+    },
+    "auto_cycle": {
+      "type": "boolean",
+      "label": "Cycle active streams",
+      "description": "Cycle after the selected title has been readable.",
+      "default": true
+    },
+    "plain_http": {
+      "type": "boolean",
+      "label": "Allow plaintext HTTP",
+      "description": "Trusted LAN only; credentials and data are unencrypted.",
+      "default": false
+    },
+    "notification_sounds": {
+      "type": "boolean",
+      "label": "Notification sounds",
+      "description": "Optional playback transition sounds.",
+      "default": false
+    }
+  }
+}
