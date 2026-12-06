@@ -229,7 +229,7 @@ function main():void{
   const now=Date.now();
   // Input and completed polls still paint immediately. Throttle only the
   // background marquee/progress timer while the device is fetching.
-  if(!busy||now-lastPassivePaint>=500){lastPassivePaint=now;paint();}
+  if(!busy||now-lastPassivePaint>=650){lastPassivePaint=now;paint();}
  },125);
  paint();void poll();
 }

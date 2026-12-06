@@ -2,8 +2,9 @@ import type {Problem} from "./config.ts";
 
 export const SESSION_AGE=18000, LAST_PLAYBACK_AGE=36000;
 export function sessionDelay(elapsed:number):number{
- // Quiet on slow devices and when the reply is expensive, responsive on a healthy LAN.
- return Math.max(3000,Math.min(8000,elapsed));
+ // Avoid immediate retries, but do not add an eight-second gap after a
+ // particularly long successful read. Leave room for the next request.
+ return Math.max(3000,Math.min(8000,elapsed,SESSION_AGE-1000-elapsed));
 }
 export function sessionRetry(issue:Problem,failures:number):number{
  return issue==="OFFLINE"||issue==="BAD REPLY"?Math.min(8000,2500*failures)

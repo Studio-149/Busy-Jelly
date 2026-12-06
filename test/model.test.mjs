@@ -211,7 +211,7 @@ test("movie and music cues occupy their own tile; a paused episode has no play c
 
 test("playback retries are bounded, retain only recent active state, and never mask hard failures",async()=>{
  const {sessionDelay,sessionRetry,sessionState}=await import("../src/session-timing.ts");
- assert.deepEqual([15,3999,12000].map(sessionDelay),[3000,3999,8000]);
+ assert.deepEqual([15,3999,12000,27000].map(sessionDelay),[3000,3999,5000,3000]);
  assert.deepEqual([1,2,3,4].map(n=>sessionRetry("OFFLINE",n)),[2500,5000,7500,8000]);
  assert.equal(sessionRetry("WAIT & RETRY",1),30000);
  assert.equal(sessionState(18000,true),"fresh");
