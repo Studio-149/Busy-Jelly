@@ -113,3 +113,7 @@ The media pass captured 34 synthetic front/rear pairs and three motions from the
 ### 0.1.11: acknowledge manual stream selection
 
 Turning the wheel in Now Playing changes the selected stream immediately, including during the bounded update grace period, and shows its position (for example, STREAM 2/3) on the front without dropping the title or progress rail. The cue is held after the first acknowledged draw. Auto-cycle stays on by default and waits 30 seconds after manual selection. An OK press still changes only Quick Privacy. The stock emulator verifies the visible cue and changing streams while a failed poll is being retried.
+
+### 0.1.12: reduce redraw contention during a session poll
+
+The stale warning reproduced with two live streams and approximately 50 KiB responses. The server returned the body quickly to an independent client, and header-only LAN timing showed replies reached the Bar within a few seconds. On the Bar a slow poll spent 8.7 s parsing and 19.6 s resuming from cooperative yields. Fewer parser yields and less frequent background paint while fetching reduced repeat diagnostic samples from 32.1 s to 20.8–21.4 s on the same live server. Input and finished polls still request a draw immediately. Freshness limits, read-only request paths, TLS policy and privacy behavior are unchanged. Temporary numeric instrumentation is not shipped.

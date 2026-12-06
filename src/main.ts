@@ -37,11 +37,14 @@ function installation():string{
  }catch{return "bj-"+Date.now().toString(36)+"-"+Math.floor(Math.random()*0x100000000).toString(36);}
 }
 function main():void{
+ // Remove a numeric timing trace from the temporary bench build.
+ try{if(localStorage.getItem("timing-diag")!==null)localStorage.removeItem("timing-diag");}catch{/* not needed for display */}
  let cfg:Config|undefined,remote:ReturnType<typeof client>|undefined;
  let prefs=defaults,privacy=readPrivacy(),autoView=true;
  let sessions:SessionList|undefined,counts:Counts|undefined,selected="",holdUntil=0;
  let sessionAt=0,countsAt=0,failures=0,progressFreeze=0,sessionIssue:Problem|undefined,countsIssue:Problem|undefined,configIssue:Problem|undefined;
  let nextSettings=0,nextSession=0,nextCounts=0,checking=true,busy=false,running=true,restart=false,generation=0;
+ let lastPassivePaint=0;
  let drawing=false,dirty=false,drawRetry=0,ack:Record<string,string>={},audioBusy=false,audioUntil=0,lastScene="";
  let notice="",noticeUntil=0,lastActive:boolean|undefined;
  let streamCue:{pendingUntil:number;shownUntil:number}|undefined;
@@ -221,7 +224,13 @@ function main():void{
   if(event.key==="ok"&&cfg&&!checking&&sessionStatus(now)!=="unavailable")setPrivacy();
  }
  const unbind=listen("input",handle);
- const timer=setInterval(()=>{void poll();paint();},125);
+ const timer=setInterval(()=>{
+  void poll();
+  const now=Date.now();
+  // Input and completed polls still paint immediately. Throttle only the
+  // background marquee/progress timer while the device is fetching.
+  if(!busy||now-lastPassivePaint>=500){lastPassivePaint=now;paint();}
+ },125);
  paint();void poll();
 }
 main();

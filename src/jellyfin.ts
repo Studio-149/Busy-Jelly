@@ -4,7 +4,9 @@ import {Projection} from "./project-json.ts";
 import type {Shape} from "./project-json.ts";
 import {collectSessions,countsShape,parseCounts,sessionShape} from "./model.ts";
 export const MAX_BODY=512*1024;
-const YIELD_BYTES=4096, PARSE_SLICE=1024, UI_BUDGET_MS=32;
+// Stock hardware can spend more time resuming a drain than parsing it
+// when redraws are also queued. Still slice parsing and yield for input.
+const YIELD_BYTES=8192, PARSE_SLICE=1024, UI_BUDGET_MS=225;
 type Send=(url:string,init:RequestInit)=>Promise<Response>;
 async function discard(r:Response){try{if(r.body)await r.body.cancel();}catch{/* no body to use */}}
 export async function projectResponse(r:Response,shape:Shape,emit?: (value:unknown)=>void, wanted:()=>boolean=()=>true):Promise<unknown>{
