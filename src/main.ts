@@ -6,6 +6,7 @@ import {client} from "./jellyfin.ts";
 import {move,progress,select} from "./model.ts";
 import type {Counts,SessionList} from "./model.ts";
 import {Marquee} from "./marquee.ts";
+import {categories,allCategories,libraryMask,shownCategories} from "./library.ts";
 import {render} from "./display.ts";
 import type {Scene} from "./display.ts";
 
@@ -36,20 +37,24 @@ function installation():string{
 }
 function main():void{
  let cfg:Config|undefined,remote:ReturnType<typeof client>|undefined;
- let prefs=defaults,privacy=readPrivacy(),autoView=true,view:"home"|"menu"|"help"="home",menu=0;
+ let prefs=defaults,privacy=readPrivacy(),autoView=true,view:"home"|"menu"|"tiles"|"help"="home",menu=0,tileIndex=0,tiles=allCategories;
+ try{tiles=libraryMask(localStorage.getItem("libraryCategories"));}catch{tiles=allCategories;}
  let sessions:SessionList|undefined,counts:Counts|undefined,selected="",holdUntil=0;
  let sessionAt=0,countsAt=0,sessionIssue:Problem|undefined,countsIssue:Problem|undefined,configIssue:Problem|undefined;
  let nextSettings=0,nextSession=0,nextCounts=0,checking=true,busy=false,running=true,restart=false,generation=0;
  let drawing=false,dirty=false,drawRetry=0,ack:Record<string,string>={},audioBusy=false,audioUntil=0,lastScene="";
  let notice="",noticeUntil=0,lastActive:boolean|undefined;
- const id=installation(),marquee=new Marquee();
- const options=()=>[privacy?"PRIVACY OFF":"PRIVACY ON",autoView?"LIBRARY VIEW":"AUTO VIEW","REFRESH","SETUP HELP"];
+ const id=installation(),marquee=new Marquee(),episodeMarquee=new Marquee(48);
+ const resetMarquees=()=>{marquee.reset();episodeMarquee.reset();};
+ const mode=()=>autoView?"AUTO NOW PLAYING":"LIBRARY PINNED";
+ const tileText=(i:number)=>categories[i].label+(tiles&(1<<i)?" ON":" OFF");
+ const options=()=>[privacy?"PRIVACY OFF":"PRIVACY ON",autoView?"PIN LIBRARY":"USE AUTO","LIBRARY TILES","SETUP HELP"];
  const vp=()=>visible(prefs,privacy);
  const sessionFresh=(now:number)=>!!sessions&&!sessionIssue&&now-sessionAt<=SESSION_AGE;
  const countsFresh=(now:number)=>!!counts&&!countsIssue&&now-countsAt<=COUNTS_AGE;
  function resetData(){
   sessions=undefined;counts=undefined;sessionAt=countsAt=0;sessionIssue=countsIssue=undefined;
-  selected="";holdUntil=0;lastActive=undefined;marquee.reset();lastScene="";ack={};
+  selected="";holdUntil=0;lastActive=undefined;resetMarquees();lastScene="";ack={};
  }
  function refresh(){
   if(restart){view="help";paint();return;}
@@ -60,8 +65,8 @@ function main():void{
   privacy=!privacy;generation++;
   try{localStorage.setItem("privacy",privacy?"on":"off");}catch{privacy=true;}
   // Keep only generic fresh playback data during the transition; old names cannot return.
-  if(sessions)sessions={total:sessions.total,items:sessions.items.map(s=>({...s,title:"LOADING",user:"",device:""}))};
-  counts=undefined;countsAt=0;marquee.reset();lastScene="";ack={};
+  if(sessions)sessions={total:sessions.total,items:sessions.items.map(s=>({...s,title:"LOADING",series:"",episode:"",user:"",device:""}))};
+  counts=undefined;countsAt=0;resetMarquees();lastScene="";ack={};
   nextSession=nextCounts=0;lastActive=undefined;
   if(privacy)stopAudio();
   view="home";paint();
@@ -127,7 +132,7 @@ function main():void{
  }
  function changeStream(delta:number,now:number){
   if(!sessions||!sessionFresh(now)||!sessions.items.length)return;
-  selected=move(sessions.items,selected,delta);holdUntil=now+30000;marquee.reset();
+  selected=move(sessions.items,selected,delta);holdUntil=now+30000;resetMarquees();
  }
  function makeScene(now:number):Scene{
   const p=vp(),fresh=sessionFresh(now),cf=countsFresh(now),items=sessions?.items??[],total=fresh?(sessions?.total??0):0;
@@ -135,7 +140,10 @@ function main():void{
   const s=items.find(x=>x.id===selected);
   if(view==="menu"){
    const o=options();
-   return {...base,kind:"menu",title:"OPTIONS",status:o[menu],rows:o.map((x,i)=>(i===menu?"> ":"  ")+x),footer:"TURN / OK / BACK"};
+   return {...base,kind:"menu",title:"OPTIONS",status:o[menu],badge:mode(),rows:o.map((x,i)=>(i===menu?"> ":"  ")+x),footer:"TURN / OK / BACK"};
+  }
+  if(view==="tiles"){
+   return {...base,kind:"menu",title:"LIBRARY TILES",status:tileText(tileIndex),badge:"",rows:categories.map((_,i)=>(i===tileIndex?"> ":"  ")+tileText(i)),footer:now<noticeUntil?notice:"OK TOGGLE / BACK"};
   }
   if(view==="help"||!cfg||checking){
    const why=configIssue??"SETUP";
@@ -146,27 +154,29 @@ function main():void{
    return {...base,title:"BUSY JELLY",status:why,badge:privacy?"PRIVATE":"",rows:sessionIssue?setupHelp[sessionIssue]:["Waiting for fresh sessions","No idle state assumed"],footer:"START REFRESH / OK"};
   }
   if(autoView&&s){
-   const title=p.titles?s.title:privacy?"PRIVATE":"MEDIA";
-   marquee.sync(s.id+"\n"+s.mediaId,title,p.scroll,now);
-   if(p.cycle&&items.length>1&&now>=holdUntil&&marquee.ready(now)){
-    selected=move(items,selected,1);marquee.reset();
+   const episode=p.titles&&s.series?s.episode??"":"";
+   const title=p.titles?(episode?s.series!:s.title):privacy?"PRIVATE":"MEDIA";
+   const identity=s.id+"\n"+s.mediaId;
+   marquee.sync(identity,title,p.scroll,now);episodeMarquee.sync(identity,episode,p.scroll,now);
+   if(p.cycle&&items.length>1&&now>=holdUntil&&marquee.ready(now)&&(!episode||episodeMarquee.ready(now))){
+    selected=move(items,selected,1);resetMarquees();
     return makeScene(now);
    }
-   if(!drawing)marquee.advance(now);
+   if(!drawing){marquee.advance(now);if(episode)episodeMarquee.advance(now);}
    const itemIndex=Math.max(0,items.findIndex(x=>x.id===selected))+1;
    const estimated=progress(s,now,true),position=estimated===null?null:s.paused===false?Math.floor(estimated/2)*2:Math.floor(estimated);
    const badge=privacy?"PRIVATE":total>items.length?itemIndex+"/"+items.length+"+":itemIndex+"/"+total;
-   return {...base,kind:"playing",title:marquee.title,offset:marquee.offset,session:{...s,user:p.users?s.user:"",device:p.devices?s.device:""},position,badge,index:itemIndex,
+   return {...base,kind:"playing",title:marquee.title,offset:marquee.offset,episode:episode?episodeMarquee.title:"",episodeOffset:episodeMarquee.offset,session:{...s,user:p.users?s.user:"",device:p.devices?s.device:""},position,badge,index:itemIndex,
     footer:now<noticeUntil?notice:total>items.length?total+" STREAMS / "+items.length+" SHOWN":total>1?"TURN STREAM / OK":"START LIBRARY / OK"};
   }
-  marquee.reset();
-  const label=total>0?total+" STREAMS":"IDLE";
+  resetMarquees();
+  const label=total===1?"1 ACTIVE":total>1?total+" ACTIVE":"IDLE";
   if(!p.totals)return {...base,kind:"message",title:"BUSY JELLY",status:privacy?"PRIVATE":label,badge:label,rows:["LIBRARY TOTALS HIDDEN",label],footer:"START AUTO / OK"};
   if(!cf)return {...base,kind:"message",title:"LIBRARY",status:countsIssue?"STATS STALE":"LOADING STATS",badge:label,rows:[label,countsIssue?"Counts unavailable":"Waiting for library counts"],footer:"OK OPTIONS"};
   const exact=(n:number|null|undefined)=>n==null?"--":String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",");
-  return {...base,kind:"library",title:"LIBRARY",status:label,badge:label,counts,rows:[
-   "MOVIES      "+exact(counts?.movies),"SERIES      "+exact(counts?.series),"EPISODES    "+exact(counts?.episodes),"SONGS       "+exact(counts?.songs)
-  ],footer:now<noticeUntil?notice:"START AUTO / OK"};
+  return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY PINNED",status:label,badge:label,counts,libraryMask:tiles,rows:
+   shownCategories(tiles).map(v=>v.label+"      "+exact(counts?.[v.key])),
+   footer:now<noticeUntil?notice:autoView?"AUTO / OK OPTIONS":"START AUTO / OK OPTIONS"};
  }
  function paint(){
   if(!running)return;
@@ -174,14 +184,19 @@ function main():void{
   if(Date.now()<drawRetry)return;
   const scene=makeScene(Date.now());
   const fingerprint=JSON.stringify({...scene,session:scene.session?{title:scene.session.title,user:scene.session.user,device:scene.session.device,paused:scene.session.paused,method:scene.session.method,duration:scene.session.duration,live:scene.session.live}:undefined});
-  if(fingerprint===lastScene&&Object.keys(ack).length){if(scene.kind==="playing")marquee.acknowledge(marquee.key,scene.offset,Date.now());return;}
+  const key=marquee.key,offset=scene.offset,episodeKey=episodeMarquee.key,epoch=generation;
+  function acknowledge(){
+   if(scene.kind!=="playing")return;
+   const now=Date.now();marquee.acknowledge(key,offset,now);
+   if(scene.episode)episodeMarquee.acknowledge(episodeKey,scene.episodeOffset??0,now);
+  }
+  if(fingerprint===lastScene&&Object.keys(ack).length){acknowledge();return;}
   const elements=render(scene),next:Record<string,string>={};
   const changed=elements.filter(el=>{const value=el.type==="xpmbitmap"?el.data:JSON.stringify(el);next[el.id]=value;return ack[el.id]!==value;});
-  const key=marquee.key,offset=scene.offset,epoch=generation;
-  if(!changed.length){lastScene=fingerprint;if(scene.kind==="playing")marquee.acknowledge(key,offset,Date.now());return;}
+  if(!changed.length){lastScene=fingerprint;acknowledge();return;}
   drawing=true;dirty=false;
   void device.DisplayDraw({application_name:manifest.id,priority:50,elements:changed},{timeout:1600}).then(()=>{
-   if(epoch===generation){ack=next;lastScene=fingerprint;if(scene.kind==="playing")marquee.acknowledge(key,offset,Date.now());}
+   if(epoch===generation){ack=next;lastScene=fingerprint;acknowledge();}
    else{ack={};lastScene="";}
   },()=>{ack={};lastScene="";drawRetry=Date.now()+500;}).then(()=>{
    drawing=false;if(dirty&&running)paint();
@@ -192,25 +207,33 @@ function main():void{
   const now=Date.now();
   if(event.key==="encoder"){
    if(view==="menu"){menu=((menu+event.delta)%4+4)%4;}
+   else if(view==="tiles"){tileIndex=((tileIndex+event.delta)%4+4)%4;}
    else if(view==="home"&&autoView)changeStream(event.delta,now);
    paint();return;
   }
   if(event.action!=="short")return;
   if(event.key==="back"){
-   if(view!=="home"){view="home";paint();return;}
+   if(view!=="home"){view=view==="tiles"?"menu":"home";paint();return;}
    running=false;generation++;clearInterval(timer);stopAudio();setTimeout(unbind,0);return;
   }
   if(event.key==="start"){
    if(view==="help"||!cfg||!sessionFresh(now)){refresh();return;}
-   if(view==="menu"){view="home";paint();return;}
-   autoView=!autoView;marquee.reset();paint();return;
+   if(view==="menu"||view==="tiles"){view="home";paint();return;}
+   autoView=!autoView;resetMarquees();paint();return;
   }
   if(event.key==="ok"){
    if(view==="help"||!cfg){refresh();return;}
+   if(view==="tiles"){
+    const next=tiles^(1<<tileIndex);
+    if(!next){notify("KEEP ONE TILE");paint();return;}
+    try{localStorage.setItem("libraryCategories",String(next));tiles=next;noticeUntil=0;}
+    catch{notify("COULD NOT SAVE");}
+    paint();return;
+   }
    if(view==="home"){view="menu";menu=0;}
    else if(menu===0){setPrivacy();return;}
-   else if(menu===1){autoView=!autoView;view="home";marquee.reset();}
-   else if(menu===2){refresh();return;}
+   else if(menu===1){autoView=!autoView;view="home";resetMarquees();}
+   else if(menu===2){view="tiles";tileIndex=0;noticeUntil=0;}
    else view="help";
    paint();
   }

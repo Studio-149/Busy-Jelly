@@ -57,6 +57,8 @@ test("idle, episode, music, paused, seek, live and unknown playback",async()=>{
  const result=await sessions([{Id:"idle",NowViewingItem:{Name:"Menu"}},episode,music,live]);
  assert.equal(result.total,3);
  assert.equal(result.items[0].title,"Harbor - S2E3 - The Hidden Garden");
+ assert.equal(result.items[0].series,"Harbor");
+ assert.equal(result.items[0].episode,"S2E3 The Hidden Garden");
  assert.equal(result.items[0].method,"TRANSCODING");
  assert.equal(result.items[0].paused,true);assert.equal(progress(result.items[0],11000,true),120);
  assert.equal(result.items[1].title,"Studio Orchestra - Dawn");assert.equal(progress(result.items[1],11000,true),20);
@@ -158,4 +160,12 @@ test("obsolete private projections drain without emitting old identities",async(
  const payload=JSON.stringify([{ignored:"x".repeat(22000),...entry("a","Old title")}]);
  try {await assert.rejects(projectResponse(new Response(chunks(payload,4096)),sessionShape(defaults),()=>{emitted++;},()=>current),/OBSOLETE/);
  assert.equal(emitted,0);}finally{clearTimeout(timer);}
+});
+
+
+test("library category selections preserve order and invalid storage has a safe default",async()=>{
+ const {libraryMask,shownCategories}=await import("../src/library.ts");
+ assert.deepEqual(shownCategories(5).map(x=>x.key),["movies","episodes"]);
+ assert.equal(libraryMask("2"),2);
+ for(const bad of [null,"", "0","16","garbage"])assert.equal(libraryMask(bad),15);
 });

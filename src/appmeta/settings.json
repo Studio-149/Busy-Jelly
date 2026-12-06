@@ -17,6 +17,12 @@
       "max_length": 128,
       "sensitive": true
     },
+    "plain_http": {
+      "type": "boolean",
+      "label": "Allow plaintext HTTP",
+      "description": "Trusted LAN only; credentials and data are unencrypted.",
+      "default": false
+    },
     "show_titles": {
       "type": "boolean",
       "label": "Show media titles",
@@ -41,29 +47,11 @@
       "description": "Display aggregate library counts.",
       "default": true
     },
-    "auto_now_playing": {
-      "type": "boolean",
-      "label": "Automatic Now Playing",
-      "description": "Switch from library totals when media plays.",
-      "default": true
-    },
-    "scroll_titles": {
-      "type": "boolean",
-      "label": "Scroll long titles",
-      "description": "Reveal long names in a bounded viewport.",
-      "default": true
-    },
     "auto_cycle": {
       "type": "boolean",
       "label": "Cycle active streams",
       "description": "Cycle after the selected title has been readable.",
       "default": true
-    },
-    "plain_http": {
-      "type": "boolean",
-      "label": "Allow plaintext HTTP",
-      "description": "Trusted LAN only; credentials and data are unencrypted.",
-      "default": false
     },
     "notification_sounds": {
       "type": "boolean",

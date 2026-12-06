@@ -2,7 +2,7 @@ import {obj} from "./config.ts";
 import type {Preferences} from "./config.ts";
 import type {Shape} from "./project-json.ts";
 export type Counts={movies:number|null;series:number|null;episodes:number|null;songs:number|null};
-export type Session={id:string;mediaId:string;title:string;kind:string;user:string;device:string;paused:boolean|null;method:string;position:number|null;duration:number|null;live:boolean;observed:number};
+export type Session={id:string;mediaId:string;title:string;series?:string;episode?:string;kind:string;user:string;device:string;paused:boolean|null;method:string;position:number|null;duration:number|null;live:boolean;observed:number};
 export type SessionList={items:Session[];total:number};
 export const countsShape:Shape={MovieCount:true,SeriesCount:true,EpisodeCount:true,SongCount:true};
 export function sessionShape(p:Preferences):Shape {
@@ -41,9 +41,11 @@ export function parseSession(raw:unknown,p:Preferences,now:number):Session|null 
  const episode=season!==null&&ep!==null?"S"+season+"E"+ep:"";
  const artist=p.titles&&Array.isArray(i.Artists)?text(i.Artists[0],96):"";
  const title=p.titles?text([kind==="EPISODE"?text(i.SeriesName,128):artist,kind==="EPISODE"?episode:"",name].filter(Boolean).join(" - "))||kind:kind+" PLAYBACK";
+ const series=p.titles&&kind==="EPISODE"?text(i.SeriesName,128):"";
+ const episodeLine=series?text([episode,name].filter(Boolean).join(" "),256):"";
  const method=s.PlayMethod==="DirectPlay"?"DIRECT PLAY":s.PlayMethod==="DirectStream"?"DIRECT STREAM":s.PlayMethod==="Transcode"?"TRANSCODING":"METHOD UNKNOWN";
  const duration=seconds(i.RunTimeTicks),position=seconds(s.PositionTicks);
- return {id,mediaId,title,kind,user:p.users?text(r.UserName,64):"",device:p.devices?text(r.DeviceName,64)||text(r.Client,64):"",paused:typeof s.IsPaused==="boolean"?s.IsPaused:null,method,position:position===null?null:duration&&duration>0?Math.min(position,duration):position,duration:duration&&duration>0?duration:null,live:kind==="LIVE",observed:now};
+ return {id,mediaId,title,series,episode:episodeLine,kind,user:p.users?text(r.UserName,64):"",device:p.devices?text(r.DeviceName,64)||text(r.Client,64):"",paused:typeof s.IsPaused==="boolean"?s.IsPaused:null,method,position:position===null?null:duration&&duration>0?Math.min(position,duration):position,duration:duration&&duration>0?duration:null,live:kind==="LIVE",observed:now};
 }
 export function collectSessions(p:Preferences,now:number){
  const items:Session[]=[],seen:string[]=[];

@@ -25,7 +25,7 @@ test("blank credentials and conservative privacy defaults", () => {
     assert.equal(f[key].type, "boolean");
     assert.equal(f[key].default, false);
   }
-  for (const key of ["show_titles", "show_totals", "auto_now_playing", "scroll_titles", "auto_cycle"]) {
+  for (const key of ["show_titles", "show_totals", "auto_cycle"]) {
     assert.equal(f[key].type, "boolean");
     assert.equal(f[key].default, true);
   }

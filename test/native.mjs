@@ -55,7 +55,17 @@ try{
   await req(u,"PUT",{version:v.version,values:{...v.values,...values}});
  }
  check((await(await req("/api/version")).json()).api_semver==="27.16.0","stock firmware/API");
- await cli("app","install",archive);await cli("app","run",id);
+ const prior=process.env.BUSY_TEST_PREVIOUS_ARCHIVE;
+ if(prior){
+  const legacy={address:"http://"+host+":"+f.port+"/media",api_key:"synthetic-only",plain_http:true,show_titles:false,auto_cycle:false};
+  await cli("app","install",prior);
+  await setting({...legacy,auto_now_playing:true,scroll_titles:false});
+  await cli("app","install",archive);
+  const updated=await(await req("/api/apps/settings?app_id="+id)).json();
+  check(Object.entries(legacy).every(([k,v])=>updated.values[k]===v),"upgrade preserves connection and existing privacy preferences");
+  await req("/api/apps/settings?app_id="+id,"PUT",{version:updated.version,values:Object.fromEntries(Object.entries({...updated.values,address:"",api_key:"",show_titles:true}).filter(([k])=>!["auto_now_playing","scroll_titles"].includes(k)))});
+ }else await cli("app","install",archive);
+ await cli("app","run",id);
  check(await until(async()=> (await screen()).equals(frontOf({status:"SETUP"}))),"blank setup renders");
  check(f.requests.length===0,"blank settings make no remote request");await shot("01-setup");
  const input={address:"http://"+host+":"+f.port+"/media/web/index.html",api_key:"synthetic-only",plain_http:true,auto_cycle:false};
@@ -82,6 +92,27 @@ try{
  check(await until(async()=> (await screen()).equals(frontOf({status:"OFFLINE"}))),"unreachable server does not report idle");await shot("06-offline");
  f.fail(false);await key("start");
  check(await until(async()=> (await screen()).equals(library)),"read-only refresh recovers");
+ const only=frontOf({kind:"library",title:"LIBRARY",libraryMask:5,counts:{movies:482,series:76,episodes:3200,songs:1800}});
+ await key("ok");await key("up",2);await key("ok");
+ check(await until(async()=> (await screen()).equals(frontOf({kind:"menu",title:"LIBRARY TILES",status:"MOVIES ON"}))),"native wheel opens the category picker");
+ await key("up");await key("ok");
+ check(await until(async()=> (await screen()).equals(frontOf({kind:"menu",title:"LIBRARY TILES",status:"SERIES OFF"}))),"OK toggles the selected category");
+ await key("up",2);await key("ok");await key("back");await key("back");
+ check(await until(async()=> (await screen()).equals(only)),"only selected tiles appear in the front layout");await shot("07-library-custom");
+ await cli("app","stop",id);await cli("app","run",id);
+ check(await until(async()=> (await screen()).equals(only)),"library categories survive native restart");
+ const series="HARBOR DAYS",episode="S2E3 THE OLD GARDEN";
+ const episodeSession={...sample,kind:"EPISODE",series,episode};
+ const tv=frontOf({kind:"playing",title:series,episode,session:episodeSession,position:120});
+ f.change([movie("episode","The Old Garden",{NowPlayingItem:{Id:"episode",Type:"Episode",SeriesName:"Harbor Days",Name:"The Old Garden",ParentIndexNumber:2,IndexNumber:3,RunTimeTicks:72000000000},PlayState:{IsPaused:true,PositionTicks:1200000000,PlayMethod:"DirectPlay"}})]);
+ check(await until(async()=> (await top()).equals(tv.subarray(0,72*8*3))),"automatic mode shows series name on a dedicated top row");
+ check(await until(async()=>{const f=await screen();return [0,1,2,3,4,5,6,7,8].some(episodeOffset=>f.equals(frontOf({kind:"playing",title:series,episode,episodeOffset,session:{...episodeSession,paused:true},position:120})));}),"episode row includes remaining time and the progress rail");await shot("08-tv-episode");
+ await key("start");
+ check(await until(async()=> (await screen()).equals(frontOf({kind:"library",title:"LIBRARY PINNED",total:1,libraryMask:5,counts:{movies:482,series:76,episodes:3200,songs:1800}}))),"pinned tiles show a play cue during active playback");await shot("09-pinned-active");
+ await key("start");
+ check(await until(async()=> (await top()).equals(tv.subarray(0,72*8*3))),"Start returns from pinned library to Now Playing");
+ await key("ok");await key("ok");
+ check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"quick privacy hides both episode and series titles");
  const launcher=async()=>(await(await req("/_emu/state")).json()).running;
  check((await launcher())?.id===id,"app running before Back");
  await key("back");check(await until(async()=>await launcher()===null,12000),"Back terminates native app");

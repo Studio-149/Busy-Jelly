@@ -23,10 +23,12 @@ export class Marquee {
  private complete=false;
  private started=0;
  private cadence=95;
+ private width:number;
+ constructor(width=70){this.width=width;}
  sync(key:string,title:string,enabled:boolean,now:number){
-  const full=displayText(title),value=!enabled&&titleWidth(full)>70?full.slice(0,8)+"...":full,identity=key+"\n"+full+"\n"+(enabled?"1":"0");
+  const full=displayText(title),value=!enabled&&titleWidth(full)>this.width?full.slice(0,Math.floor((this.width+1)/6)-3)+"...":full,identity=key+"\n"+full+"\n"+(enabled?"1":"0");
   if(identity===this.key)return;
-  this.key=identity;this.title=value;this.offset=0;this.max=enabled?Math.max(0,titleWidth(value)-70):0;
+  this.key=identity;this.title=value;this.offset=0;this.max=enabled?Math.max(0,titleWidth(value)-this.width):0;
   this.nextAt=now;this.cadence=95;this.shown=-1;this.complete=false;this.started=now;
  }
  advance(now:number,step=this.pacedStep()){

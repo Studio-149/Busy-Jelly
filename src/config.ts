@@ -25,7 +25,7 @@ export function configOf(raw:unknown):Config {
  const prefix=path.replace(/\/web(?:\/index\.html)?$/,"");
  return {base:p[1]+"://"+host+(port?":"+port:"")+prefix,key,prefs:{
   titles:bool(v.show_titles,true),users:bool(v.show_users,false),devices:bool(v.show_devices,false),totals:bool(v.show_totals,true),
-  auto:bool(v.auto_now_playing,true),scroll:bool(v.scroll_titles,true),cycle:bool(v.auto_cycle,true),sound:bool(v.notification_sounds,false)
+  auto:true,scroll:true,cycle:bool(v.auto_cycle,true),sound:bool(v.notification_sounds,false)
  }};
 }
 export function visible(p:Preferences,privateMode:boolean):Preferences {
