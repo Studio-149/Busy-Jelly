@@ -143,3 +143,19 @@ test("slow acknowledged displays advance more pixels without queuing frames",()=
  m.acknowledge(m.key,1,2550);m.advance(2645);assert.equal(m.offset,13);
  m.advance(8000);assert.equal(m.offset,13);
 });
+
+test("large immediately ready reads yield to input timers without changing projection",async()=>{
+ const payload=JSON.stringify([{...entry("a","Test title"),ignored:"x".repeat(22000)}]);
+ let timerObserved=false;const timer=setTimeout(()=>{timerObserved=true;},0);
+ try { const result=await sessions(JSON.parse(payload),defaults,4096);
+  assert.equal(timerObserved,true);assert.equal(result.items[0].title,"Test title");
+ } finally {clearTimeout(timer);}
+ await assert.rejects(async()=>projectResponse(new Response(chunks('[{"Id":"x","ignored":"text\\q"}]',2)),sessionShape(defaults)),/BAD REPLY/);
+});
+
+test("obsolete private projections drain without emitting old identities",async()=>{
+ let current=true, emitted=0;const timer=setTimeout(()=>{current=false;},0);
+ const payload=JSON.stringify([{ignored:"x".repeat(22000),...entry("a","Old title")}]);
+ try {await assert.rejects(projectResponse(new Response(chunks(payload,4096)),sessionShape(defaults),()=>{emitted++;},()=>current),/OBSOLETE/);
+ assert.equal(emitted,0);}finally{clearTimeout(timer);}
+});

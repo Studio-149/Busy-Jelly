@@ -96,7 +96,14 @@ export class Projection {
     }
     if(b===34){this.finishString();continue;}
     if(b<32)bad();
-    this.put(b);if(b===92)this.escaped=true;continue;
+    if(b===92){this.put(b);this.escaped=true;continue;}
+    if(this.capture){this.put(b);continue;}
+    // Skip an ordinary span of an ignored string. Delimiters, control
+    // characters and escapes still go through the normal state machine.
+    while(i+1<chunk.length){
+     const n=chunk[i+1];if(n<32||n===34||n===92)break;i++;
+    }
+    continue;
    }
    if(this.mode==="literal"){
     if(whitespace(b)||b===44||b===93||b===125){this.finishLiteral();i--;continue;}

@@ -60,7 +60,7 @@ function main():void{
   privacy=!privacy;generation++;
   try{localStorage.setItem("privacy",privacy?"on":"off");}catch{privacy=true;}
   // Keep only generic fresh playback data during the transition; old names cannot return.
-  if(sessions)sessions={total:sessions.total,items:sessions.items.map(s=>({...s,title:"MEDIA PLAYBACK",user:"",device:""}))};
+  if(sessions)sessions={total:sessions.total,items:sessions.items.map(s=>({...s,title:"LOADING",user:"",device:""}))};
   counts=undefined;countsAt=0;marquee.reset();lastScene="";ack={};
   nextSession=nextCounts=0;lastActive=undefined;
   if(privacy)stopAudio();
@@ -97,16 +97,16 @@ function main():void{
     }
     configIssue=undefined;checking=false;
    }else if(remote){
-    const c=remote,p=vp();
+    const c=remote,p=vp(),wanted=()=>running&&epoch===generation;
     if(work==="sessions"){
-     const result=await c.sessions(p);
+     const result=await c.sessions(p,wanted);
      if(!running||epoch!==generation)return;
      const active=result.total>0;
      if(lastActive!==undefined&&lastActive!==active){notify(active?"PLAYBACK STARTED":"PLAYBACK ENDED");cue();}
      lastActive=active;sessions=result;sessionAt=Date.now();sessionIssue=undefined;
      selected=select(result.items,selected);nextSession=sessionAt+SESSION_EVERY;
     }else{
-     const result=await c.counts();
+     const result=await c.counts(wanted);
      if(!running||epoch!==generation)return;
      counts=result;countsAt=Date.now();countsIssue=undefined;nextCounts=countsAt+COUNTS_EVERY;
     }

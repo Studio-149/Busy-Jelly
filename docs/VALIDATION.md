@@ -41,6 +41,20 @@ Baseline software: `28ba75a` / 0.1.0, firmware 1.5.1 and device API 27.16.0. PiC
 
 A separate disposable Jellyfin **12.4.0** instance accepted the app's modern Authorization header and dedicated key on both GET routes. The app parser successfully interpreted genuine empty library counts and a non-playing session without counting it as playback. Incorrect and revoked keys were refused. That test used a loopback-only server and did not connect to a household server.
 
-An intermediate fast-render 0.1.1 prototype replaced the large rear title bitmap with two lines of native text and was built and run independently. Its stock emulator passed all 17 checks. On the physical unit, the timed sample observed **three title frame changes in five seconds**, versus one in the baseline sample; the sampled Quick Privacy front repaint improved from about **2.1 s to 0.8 s**. These are comparison samples, not latency guarantees. Stream switching was still slow in that run. The hardened scroll pacing in the current revision passed 18 focused tests and all 17 stock emulator checks locally with Node 24.16.0, and still needs its own physical run. The physical Bar reported OFFLINE on a disposable self-signed endpoint. Direct hardware verification against real Jellyfin and the trusted HTTPS path remain separate release gates.
+An intermediate fast-render 0.1.1 prototype replaced the large rear title bitmap with two lines of native text and was built and run independently. Its stock emulator passed all 17 checks. On the physical unit, the timed sample observed **three title frame changes in five seconds**, versus one in the baseline sample; the sampled Quick Privacy front repaint improved from about **2.1 s to 0.8 s**. These are comparison samples, not latency guarantees. Stream switching was still slow in that run. The hardened scroll pacing in the 0.1.1 revision passed 18 focused tests and all 17 stock emulator checks locally with Node 24.16.0 and was then checked on physical firmware. The physical Bar reported OFFLINE on a disposable self-signed endpoint. Direct hardware verification against real Jellyfin and the trusted HTTPS path remain separate release gates.
 
 No live-server configuration, playback or household data was used in these trials.
+
+
+### Large-session responsiveness: 0.1.1 vs development 0.1.2
+
+The same physical Bar, app settings and synthetic response (three streams, 130 nested queue entries each) were used in consecutive runs. The 0.1.2 client yields between bounded parsing slices so cached reads cannot monopolize input and display timers. Projection still discards fields outside its allowlist and validates the structure of skipped data.
+
+| Physical sample | 0.1.1 | 0.1.2 |
+|---|---:|---:|
+| Long-title changes observed over 12 seconds | 5 | 6–8 |
+| Title movement during that sample | 40 px | 64–73 px |
+| Wheel press to second stream's short title | 3.87 s | 1.27–1.65 s |
+| Quick Privacy confirmation to replacement front title | 1.22 s | 0.82–1.02 s |
+
+These are stress spot checks over the baseline and development iterations, not latency guarantees. On the final 0.1.2 archive, the wheel-to-title sample was 1.61 s and the front privacy sample 0.82 s. The rear viewer/device line cleared and did not return during sampling. Privacy persisted across restart. Exiting privacy waited for fresh data instead of restoring old labels: the heavy-fixture retest displayed the fresh title after 13.66 seconds. The client now drains obsolete data without projecting it during a privacy or configuration change. Node 24.16.0: 20 focused tests and 17 stock emulator checks passed. Physical authentication to the real server over trusted HTTPS is not yet qualified. No production service or access policy was changed.

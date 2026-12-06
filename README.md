@@ -2,7 +2,7 @@
 
 Your media server, at a glance.
 
-Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Development version 0.1.1 — not yet a published app.** The current implementation is read-only and runs directly on the Bar.
+Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Development version 0.1.2 — not yet a published app.** The current implementation is read-only and runs directly on the Bar.
 
 ![Original jellyfish launcher icons](docs/icon-preview.png)
 
@@ -11,7 +11,7 @@ Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Develo
 1. Put BUSY Bar on a network that can reach your Jellyfin server. Open the Bar Web UI, choose **Apps → Busy Jelly → Settings**.
 2. Enter the final Jellyfin server base URL, e.g. `https://media.example.net/jellyfin` or `https://media.example.net:9443`. A trailing `/web` or `/web/index.html` is accepted; remove any browser fragment or query. Use a hostname or IPv4 address. URLs with credentials, escapes or IPv6 literals are not supported.
 3. In Jellyfin's administration dashboard, create a dedicated API key under API Keys and enter it in Busy Jelly's settings. The key can have administrator-level access even though this app only issues GETs. Marked sensitive means UI masking, not a guarantee of encrypted storage. Protect access to the Bar; revoke the dedicated key when no longer needed.
-4. Save, launch Busy Jelly, or press Start to reload from Setup. Connection testing uses read-only requests. Prefer HTTPS with a matching trusted certificate. HTTP requires explicit opt-in on a trusted LAN; no TLS bypass, silent downgrade or redirects. Never expose a server solely for this app.
+4. Save, launch Busy Jelly, or press Start to reload from Setup. Browser sign-in pages and access gateways that redirect requests are not supported; use a final Jellyfin API address. Connection testing uses read-only requests. Prefer HTTPS with a matching trusted certificate. HTTP requires explicit opt-in on a trusted LAN; no TLS bypass, silent downgrade or redirects. Never expose a server solely for this app.
 
 ## Use it
 
