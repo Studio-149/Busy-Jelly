@@ -5,9 +5,8 @@ export const categories=[
  {key:"songs",label:"SONGS",short:"SNG",accent:3,bg:1},
 ] as const;
 export const allCategories=15;
-export function libraryMask(raw:string|null):number{
- const n=Number(raw);
- return Number.isInteger(n)&&n>=1&&n<=allCategories?n:allCategories;
+export function libraryMask(raw:Record<string,unknown>):number{
+ return categories.reduce((mask,{key},i)=>raw["library_"+key]===false?mask:mask|(1<<i),0);
 }
 export function shownCategories(mask=allCategories){
  return categories.filter((_,i)=>Boolean(mask&(1<<i)));

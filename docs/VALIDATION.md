@@ -65,3 +65,7 @@ These are stress spot checks over the baseline and development iterations, not l
 Stock firmware 1.5.1 covers the Library Tiles wheel menu, subset layout and persistence, automatic episode view, separate title rows with remaining time and a progress rail, the pinned library playback cue, returning to automatic mode, and Quick Privacy redaction from a two-title playback view. The optional previous-archive test upgrades 0.1.2 while preserving connection and privacy preferences before exercising the new controls. Captures use invented media. Type checking, 21 focused tests, and 27 stock-emulator checks (including the upgrade) pass.
 
 During development, the denser scenes exceeded 128 KiB in the stock emulator. This build reserves 192 KiB (below the firmware's 512 KiB limit); the native suite includes a large nested session fixture and restart. Original reply limits and serialized remote GETs are unchanged. No catalog submission.
+
+### 0.1.4: library controls in the web interface
+
+The four consecutive Library switches are native web settings. The app applies them on its normal settings poll and retains the current viewing mode. The tested upgrade preserves connection and existing privacy settings. The wheel menu no longer duplicates the four switches. Library Only keeps counts on screen; Auto Now Playing follows active playback. The playback cue, TV title rows, timing and Quick Privacy remain covered by the native suite.

@@ -52,18 +52,21 @@ try{
  async function until(fn,ms=16000){const t=Date.now()+ms;while(Date.now()<t){if(await fn())return true;await wait(100);}return false;}
  async function setting(values){
   const u="/api/apps/settings?app_id="+id,v=await(await req(u)).json();
-  await req(u,"PUT",{version:v.version,values:{...v.values,...values}});
+  const path=encodeURIComponent("/ext/user_assets/"+id+"/appmeta/settings.json");
+  const schema=await(await req("/api/storage/read?path="+path)).json();
+  const merged=Object.fromEntries(Object.entries(schema.fields).map(([k,f])=>[k,values[k]??v.values[k]??f.default]));
+  await req(u,"PUT",{version:v.version,values:merged});
  }
  check((await(await req("/api/version")).json()).api_semver==="27.16.0","stock firmware/API");
  const prior=process.env.BUSY_TEST_PREVIOUS_ARCHIVE;
  if(prior){
   const legacy={address:"http://"+host+":"+f.port+"/media",api_key:"synthetic-only",plain_http:true,show_titles:false,auto_cycle:false};
   await cli("app","install",prior);
-  await setting({...legacy,auto_now_playing:true,scroll_titles:false});
+  await setting(legacy);
   await cli("app","install",archive);
   const updated=await(await req("/api/apps/settings?app_id="+id)).json();
   check(Object.entries(legacy).every(([k,v])=>updated.values[k]===v),"upgrade preserves connection and existing privacy preferences");
-  await req("/api/apps/settings?app_id="+id,"PUT",{version:updated.version,values:Object.fromEntries(Object.entries({...updated.values,address:"",api_key:"",show_titles:true}).filter(([k])=>!["auto_now_playing","scroll_titles"].includes(k)))});
+  await setting({address:"",api_key:"",show_titles:true});
  }else await cli("app","install",archive);
  await cli("app","run",id);
  check(await until(async()=> (await screen()).equals(frontOf({status:"SETUP"}))),"blank setup renders");
@@ -93,14 +96,10 @@ try{
  f.fail(false);await key("start");
  check(await until(async()=> (await screen()).equals(library)),"read-only refresh recovers");
  const only=frontOf({kind:"library",title:"LIBRARY",libraryMask:5,counts:{movies:482,series:76,episodes:3200,songs:1800}});
- await key("ok");await key("up",2);await key("ok");
- check(await until(async()=> (await screen()).equals(frontOf({kind:"menu",title:"LIBRARY TILES",status:"MOVIES ON"}))),"native wheel opens the category picker");
- await key("up");await key("ok");
- check(await until(async()=> (await screen()).equals(frontOf({kind:"menu",title:"LIBRARY TILES",status:"SERIES OFF"}))),"OK toggles the selected category");
- await key("up",2);await key("ok");await key("back");await key("back");
- check(await until(async()=> (await screen()).equals(only)),"only selected tiles appear in the front layout");await shot("07-library-custom");
+ await setting({library_series:false,library_songs:false});
+ check(await until(async()=> (await screen()).equals(only),24000),"web settings select library tiles without restarting");await shot("07-library-custom");
  await cli("app","stop",id);await cli("app","run",id);
- check(await until(async()=> (await screen()).equals(only)),"library categories survive native restart");
+ check(await until(async()=> (await screen()).equals(only)),"web library selections persist across native restart");
  const series="HARBOR DAYS",episode="S2E3 THE OLD GARDEN";
  const episodeSession={...sample,kind:"EPISODE",series,episode};
  const tv=frontOf({kind:"playing",title:series,episode,session:episodeSession,position:120});
@@ -108,9 +107,9 @@ try{
  check(await until(async()=> (await top()).equals(tv.subarray(0,72*8*3))),"automatic mode shows series name on a dedicated top row");
  check(await until(async()=>{const f=await screen();return [0,1,2,3,4,5,6,7,8].some(episodeOffset=>f.equals(frontOf({kind:"playing",title:series,episode,episodeOffset,session:{...episodeSession,paused:true},position:120})));}),"episode row includes remaining time and the progress rail");await shot("08-tv-episode");
  await key("start");
- check(await until(async()=> (await screen()).equals(frontOf({kind:"library",title:"LIBRARY PINNED",total:1,libraryMask:5,counts:{movies:482,series:76,episodes:3200,songs:1800}}))),"pinned tiles show a play cue during active playback");await shot("09-pinned-active");
+ check(await until(async()=> (await screen()).equals(frontOf({kind:"library",title:"LIBRARY ONLY",total:1,libraryMask:5,counts:{movies:482,series:76,episodes:3200,songs:1800}}))),"Library Only shows a play cue during active playback");await shot("09-pinned-active");
  await key("start");
- check(await until(async()=> (await top()).equals(tv.subarray(0,72*8*3))),"Start returns from pinned library to Now Playing");
+ check(await until(async()=> (await top()).equals(tv.subarray(0,72*8*3))),"Start returns from Library Only to Now Playing");
  await key("ok");await key("ok");
  check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"quick privacy hides both episode and series titles");
  const launcher=async()=>(await(await req("/_emu/state")).json()).running;

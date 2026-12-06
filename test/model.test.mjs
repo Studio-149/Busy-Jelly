@@ -163,9 +163,9 @@ test("obsolete private projections drain without emitting old identities",async(
 });
 
 
-test("library category selections preserve order and invalid storage has a safe default",async()=>{
+test("web library toggles keep order, default on, and allow all tiles off",async()=>{
  const {libraryMask,shownCategories}=await import("../src/library.ts");
- assert.deepEqual(shownCategories(5).map(x=>x.key),["movies","episodes"]);
- assert.equal(libraryMask("2"),2);
- for(const bad of [null,"", "0","16","garbage"])assert.equal(libraryMask(bad),15);
+ assert.deepEqual(shownCategories(libraryMask({library_series:false,library_songs:false})).map(x=>x.key),["movies","episodes"]);
+ assert.equal(libraryMask({}),15);
+ assert.equal(libraryMask({library_movies:false,library_series:false,library_episodes:false,library_songs:false}),0);
 });

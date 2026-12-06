@@ -44,7 +44,31 @@
     "show_totals": {
       "type": "boolean",
       "label": "Show library totals",
-      "description": "Display aggregate library counts.",
+      "description": "Hide or show all library counts. The switches below choose individual tiles.",
+      "default": true
+    },
+    "library_movies": {
+      "type": "boolean",
+      "label": "Library: Movies",
+      "description": "Show the movies count on both displays.",
+      "default": true
+    },
+    "library_series": {
+      "type": "boolean",
+      "label": "Library: Series",
+      "description": "Show the series count on both displays.",
+      "default": true
+    },
+    "library_episodes": {
+      "type": "boolean",
+      "label": "Library: Episodes",
+      "description": "Show the episodes count on both displays.",
+      "default": true
+    },
+    "library_songs": {
+      "type": "boolean",
+      "label": "Library: Songs",
+      "description": "Show the songs count on both displays.",
       "default": true
     },
     "auto_cycle": {

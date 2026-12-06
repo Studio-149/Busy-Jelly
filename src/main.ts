@@ -6,7 +6,7 @@ import {client} from "./jellyfin.ts";
 import {move,progress,select} from "./model.ts";
 import type {Counts,SessionList} from "./model.ts";
 import {Marquee} from "./marquee.ts";
-import {categories,allCategories,libraryMask,shownCategories} from "./library.ts";
+import {shownCategories} from "./library.ts";
 import {render} from "./display.ts";
 import type {Scene} from "./display.ts";
 
@@ -37,8 +37,7 @@ function installation():string{
 }
 function main():void{
  let cfg:Config|undefined,remote:ReturnType<typeof client>|undefined;
- let prefs=defaults,privacy=readPrivacy(),autoView=true,view:"home"|"menu"|"tiles"|"help"="home",menu=0,tileIndex=0,tiles=allCategories;
- try{tiles=libraryMask(localStorage.getItem("libraryCategories"));}catch{tiles=allCategories;}
+ let prefs=defaults,privacy=readPrivacy(),autoView=true,view:"home"|"menu"|"help"="home",menu=0;
  let sessions:SessionList|undefined,counts:Counts|undefined,selected="",holdUntil=0;
  let sessionAt=0,countsAt=0,sessionIssue:Problem|undefined,countsIssue:Problem|undefined,configIssue:Problem|undefined;
  let nextSettings=0,nextSession=0,nextCounts=0,checking=true,busy=false,running=true,restart=false,generation=0;
@@ -46,9 +45,8 @@ function main():void{
  let notice="",noticeUntil=0,lastActive:boolean|undefined;
  const id=installation(),marquee=new Marquee(),episodeMarquee=new Marquee(48);
  const resetMarquees=()=>{marquee.reset();episodeMarquee.reset();};
- const mode=()=>autoView?"AUTO NOW PLAYING":"LIBRARY PINNED";
- const tileText=(i:number)=>categories[i].label+(tiles&(1<<i)?" ON":" OFF");
- const options=()=>[privacy?"PRIVACY OFF":"PRIVACY ON",autoView?"PIN LIBRARY":"USE AUTO","LIBRARY TILES","SETUP HELP"];
+ const mode=()=>autoView?"AUTO":"LIBRARY ONLY";
+ const options=()=>[privacy?"PRIVACY OFF":"PRIVACY ON",autoView?"LIBRARY ONLY":"AUTO NOW PLAYING","REFRESH","SETUP HELP"];
  const vp=()=>visible(prefs,privacy);
  const sessionFresh=(now:number)=>!!sessions&&!sessionIssue&&now-sessionAt<=SESSION_AGE;
  const countsFresh=(now:number)=>!!counts&&!countsIssue&&now-countsAt<=COUNTS_AGE;
@@ -84,7 +82,7 @@ function main():void{
  async function poll(){
   if(!running||busy||restart)return;
   const now=Date.now();
-  const work=now>=nextSettings?"settings":remote&&now>=nextSession?"sessions":remote&&vp().totals&&now>=nextCounts?"counts":null;
+  const work=now>=nextSettings?"settings":remote&&now>=nextSession?"sessions":remote&&vp().totals&&cfg?.libraryMask&&now>=nextCounts?"counts":null;
   if(!work)return;
   busy=true;const epoch=generation;
   try{
@@ -95,10 +93,13 @@ function main():void{
     const next=configOf(values.values);
     const changed=!cfg||cfg.base!==next.base||cfg.key!==next.key||JSON.stringify(cfg.prefs)!==JSON.stringify(next.prefs);
     if(changed){
-     generation++;resetData();prefs=next.prefs;autoView=prefs.auto;
+     generation++;resetData();prefs=next.prefs;
      cfg=next;remote=client(next,id,manifest.version);
      nextSession=nextCounts=0;
      if(!vp().sound)stopAudio();
+    }else if(cfg&&cfg.libraryMask!==next.libraryMask){
+     if(!cfg.libraryMask&&next.libraryMask)nextCounts=0;
+     cfg=next;
     }
     configIssue=undefined;checking=false;
    }else if(remote){
@@ -142,9 +143,6 @@ function main():void{
    const o=options();
    return {...base,kind:"menu",title:"OPTIONS",status:o[menu],badge:mode(),rows:o.map((x,i)=>(i===menu?"> ":"  ")+x),footer:"TURN / OK / BACK"};
   }
-  if(view==="tiles"){
-   return {...base,kind:"menu",title:"LIBRARY TILES",status:tileText(tileIndex),badge:"",rows:categories.map((_,i)=>(i===tileIndex?"> ":"  ")+tileText(i)),footer:now<noticeUntil?notice:"OK TOGGLE / BACK"};
-  }
   if(view==="help"||!cfg||checking){
    const why=configIssue??"SETUP";
    return {...base,title:"BUSY JELLY",status:checking?"CHECKING":why,rows:checking?["Reading native settings","No remote changes"]:setupHelp[why],footer:"START RETRY / BACK"};
@@ -171,10 +169,11 @@ function main():void{
   }
   resetMarquees();
   const label=total===1?"1 ACTIVE":total>1?total+" ACTIVE":"IDLE";
-  if(!p.totals)return {...base,kind:"message",title:"BUSY JELLY",status:privacy?"PRIVATE":label,badge:label,rows:["LIBRARY TOTALS HIDDEN",label],footer:"START AUTO / OK"};
+  const tiles=cfg.libraryMask;
+  if(!p.totals||!tiles)return {...base,kind:"message",title:"BUSY JELLY",status:privacy?"PRIVATE":label,badge:label,rows:["LIBRARY TOTALS HIDDEN",label],footer:"START AUTO / OK"};
   if(!cf)return {...base,kind:"message",title:"LIBRARY",status:countsIssue?"STATS STALE":"LOADING STATS",badge:label,rows:[label,countsIssue?"Counts unavailable":"Waiting for library counts"],footer:"OK OPTIONS"};
   const exact=(n:number|null|undefined)=>n==null?"--":String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",");
-  return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY PINNED",status:label,badge:label,counts,libraryMask:tiles,rows:
+  return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY ONLY",status:label,badge:label,counts,libraryMask:tiles,rows:
    shownCategories(tiles).map(v=>v.label+"      "+exact(counts?.[v.key])),
    footer:now<noticeUntil?notice:autoView?"AUTO / OK OPTIONS":"START AUTO / OK OPTIONS"};
  }
@@ -207,33 +206,25 @@ function main():void{
   const now=Date.now();
   if(event.key==="encoder"){
    if(view==="menu"){menu=((menu+event.delta)%4+4)%4;}
-   else if(view==="tiles"){tileIndex=((tileIndex+event.delta)%4+4)%4;}
-   else if(view==="home"&&autoView)changeStream(event.delta,now);
+    else if(view==="home"&&autoView)changeStream(event.delta,now);
    paint();return;
   }
   if(event.action!=="short")return;
   if(event.key==="back"){
-   if(view!=="home"){view=view==="tiles"?"menu":"home";paint();return;}
+   if(view!=="home"){view="home";paint();return;}
    running=false;generation++;clearInterval(timer);stopAudio();setTimeout(unbind,0);return;
   }
   if(event.key==="start"){
    if(view==="help"||!cfg||!sessionFresh(now)){refresh();return;}
-   if(view==="menu"||view==="tiles"){view="home";paint();return;}
+   if(view==="menu"){view="home";paint();return;}
    autoView=!autoView;resetMarquees();paint();return;
   }
   if(event.key==="ok"){
    if(view==="help"||!cfg){refresh();return;}
-   if(view==="tiles"){
-    const next=tiles^(1<<tileIndex);
-    if(!next){notify("KEEP ONE TILE");paint();return;}
-    try{localStorage.setItem("libraryCategories",String(next));tiles=next;noticeUntil=0;}
-    catch{notify("COULD NOT SAVE");}
-    paint();return;
-   }
    if(view==="home"){view="menu";menu=0;}
    else if(menu===0){setPrivacy();return;}
    else if(menu===1){autoView=!autoView;view="home";resetMarquees();}
-   else if(menu===2){view="tiles";tileIndex=0;noticeUntil=0;}
+   else if(menu===2){refresh();return;}
    else view="help";
    paint();
   }
