@@ -101,3 +101,11 @@ On the physical Bar, Quick Privacy hid the live title, Library Only preserved pl
 The main library screen uses the existing digits as the playback cue, with no icon beside a tile label. White means no active playback in that category, mint means recently confirmed, and muted mint means the app is waiting for a fresh reply during the bounded grace period. A pixel-level test verifies that only number colors change in all four layouts. The Now Playing screen keeps its separate playback indicator and single progress rail.
 
 The physical Bar matched the exact library frame with live highlighted digits, then returned to Now Playing with the original preferences intact. No Jellyfin history or settings were edited.
+
+### 0.1.10: rear identities and direct controls
+
+The rear uses separate optional USER and DEVICE rows, with ellipses based on the pixel advances of the stock small font. Both identity toggles default to off. Quick Privacy blanks both rows and the in-app menu has been removed. The wheel click toggles privacy; Start/Pause changes the view or retries a failed connection. Configuration is available in the Bar’s app Setup.
+
+Stock emulator checks covered the two separate rows with an unusually wide synthetic username and verified that one OK clears both. The physical Bar also toggled Quick Privacy on and off with one wheel press per change and retained its original preferences. Store screenshots are exact stock-emulator PNGs made with synthetic data; the first selected cover shows the four-category front screen.
+
+The media pass captured 34 synthetic front/rear pairs and three motions from the exact 0.1.10 archive. One stress case remains open: the stock emulator showed its generic crash banner under a fast, chunked response over 1 MiB; a separately paced response did not reliably reach the app’s terminal warning. The crash fixture is excluded from publication assets. The declared oversized-response warning and ordinary setup/recovery states were captured. Do not treat the media pack as full release approval.

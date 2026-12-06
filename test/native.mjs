@@ -83,11 +83,11 @@ try{
  check(await until(async()=>{const t=await top();return [1,2,3,4,5,6,7,8].some(o=>t.equals(topFor(long,o)));},10000),"long title scrolls at native size");await shot("03-playing");
  await key("up");
  check(await until(async()=> (await top()).equals(topFor("Dawn"))),"wheel selects second active stream");await shot("04-second");
- await key("ok");await key("ok");
+ await key("ok");
  check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"quick privacy replaces media title");await shot("05-private");
  await cli("app","stop",id);await cli("app","run",id);
  check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"privacy survives app restart");
- await key("ok");await key("ok");
+ await key("ok");
  check(await until(async()=> (await top()).equals(topFor(long))),"disable privacy restores title from fresh response");
  f.change([{Id:"idle"}]);
  check(await until(async()=> (await screen()).equals(library)),"fresh empty playback returns to library");
@@ -144,8 +144,30 @@ try{
  let restartSeen=false;
  check(await until(async()=>{const now=await screen();restartSeen||=now.equals(restartApp);return recoveryFront.some(x=>x.equals(now));},24000),"a slow body does not replace playback with STREAM STALE");
  check(await until(async()=>{const now=await screen();restartSeen||=now.equals(restartApp);return now.subarray(0,72*8*3).equals(topFor("NEXT FILM"));},15000)&&!restartSeen,"body streaming beyond 18 seconds recovers without restart");
- await key("ok");await key("ok");
+ await key("ok");
  check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"quick privacy hides both episode and series titles");
+ // Test the stock rear renderer with both names enabled, not just its JSON.
+ await setting({show_users:true,show_devices:true});
+ await key("ok"); // privacy back off, one press, not an options selection
+ f.change([movie("identities","REAR CHECK",{UserName:"W".repeat(38),DeviceName:"Living Room TV"})]);
+ check(await until(async()=> (await top()).equals(topFor("REAR CHECK"))),"one OK exits Quick Privacy without opening a settings screen");
+ const rearBands=(b,from,to)=>{
+  const width=160,r=[];
+  for(let y=from;y<to;y++)for(let x=3;x<148;x++){
+   const i=y*width+x;
+   if(((b[i>>1]>>((i&1)*4))&15)>5)r.push(x);
+  }
+  return r;
+ };
+ check(await until(async()=>{
+  const back=await screen(1),user=rearBands(back,56,63),device=rearBands(back,65,72);
+  return user.length>100&&device.length>25&&Math.max(...user)<144&&Math.max(...device)<144;
+ },25000),"wide username and device fit as separate native rows");await shot("10-rear-identities");
+ await key("ok");
+ check(await until(async()=>{
+  const back=await screen(1);
+  return (await top()).equals(topFor("PRIVATE"))&&rearBands(back,57,72).length===0;
+ }),"one OK clears both native identity rows");await shot("11-private-identities");
  const launcher=async()=>(await(await req("/_emu/state")).json()).running;
  check((await launcher())?.id===id,"app running before Back");
  await key("back");check(await until(async()=>await launcher()===null,12000),"Back terminates native app");

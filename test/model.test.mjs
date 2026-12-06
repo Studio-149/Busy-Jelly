@@ -234,3 +234,21 @@ test("active and late library cues re-color only digits in all four layouts",()=
   assert.ok(changes.every(i=>libraryMask===15?i<576&&i%72>=14&&i%72<34:i>=576));
  }
 });
+
+test("rear identity rows fit by pixels and private scenes redact both",async()=>{
+ const {rearWidth,rearFit,REAR_ROW_WIDTH}=await import("../src/rear.ts");
+ assert.equal(rearWidth("W I"),10);
+ assert.equal(rearFit("User Alex"),"USER ALEX");
+ const name="W".repeat(38);
+ const session={id:"a",mediaId:"e",title:"GARDEN",series:"A SERIES",episode:"S2E3 THE GARDEN",kind:"EPISODE",user:name,device:"Living Room TV",paused:false,method:"DIRECT PLAY",position:120,duration:1800,live:false,observed:0};
+ const scene={kind:"playing",title:"A SERIES",episode:session.episode,status:"",badge:"1/1",rows:[],footer:"START LIBRARY / OK PRIVACY",total:1,index:1,available:1,offset:0,privateMode:false,session,position:120};
+ const user=(s)=>render(s).find(e=>e.id==="rear-row4");
+ const device=(s)=>render(s).find(e=>e.id==="rear-row5");
+ assert.match(user(scene).text,/^USER W+\.\.\.$/);
+ assert.ok(rearWidth(user(scene).text)<=REAR_ROW_WIDTH);
+ assert.equal(device(scene).text,"DEVICE LIVING ROOM TV");
+ assert.equal(device(scene).y-user(scene).y,9);
+ assert.equal(user({...scene,session:{...session,user:""}}).text,"DEVICE LIVING ROOM TV");
+ assert.equal(user({...scene,privateMode:true}).text," ");
+ assert.equal(device({...scene,privateMode:true}).text," ");
+});

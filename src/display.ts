@@ -2,10 +2,11 @@ import type {device} from "@shared/device";
 import type {Counts,Session} from "./model.ts";
 import {displayText,titleWidth} from "./marquee.ts";
 import {allCategories,fitCount,libraryLayout,visiblePlaying} from "./library.ts";
+import {rearFit} from "./rear.ts";
 import {Bitmap,center,miniWidth} from "./pixels.ts";
 export type Elements=Parameters<typeof device.DisplayDraw>[0]["elements"];
 export type Scene={
- kind:"library"|"playing"|"message"|"menu";
+ kind:"library"|"playing"|"message";
  title:string;status:string;badge:string;rows:string[];footer:string;
  counts?:Counts;libraryMask?:number;playingMask?:number;episode?:string;episodeOffset?:number;total:number;available:number;index:number;
  session?:Session;refreshing?:boolean;position?:number|null;offset:number;privateMode:boolean;
@@ -49,7 +50,7 @@ export function render(scene:Scene):Elements{
  const a=new Bitmap(72,8),b=new Bitmap(72,8);
  const playing=scene.kind==="playing"&&!!scene.session;
  const library=scene.kind==="library"&&!!scene.counts&&!scene.privateMode;
- let rows=scene.rows,header=scene.title,footer=scene.footer;
+ let rows=scene.rows,header=scene.title,footer=scene.footer,identities=false;
  if(playing){
   const s=scene.session!,title=scene.title,offset=scene.offset;
   scrollLine(a,title,offset,70,5);
@@ -75,7 +76,9 @@ export function render(scene:Scene):Elements{
   const at=Math.min(Math.floor(offset/84)*14,Math.max(0,title.length-40));
   const page=title.slice(at,at+40);
   const oneRow=(value:string,x:number)=>value.slice(Math.min(Math.floor(x/60)*10,Math.max(0,value.length-23))).slice(0,23);
-  rows=[episode?oneRow(title,offset):page.slice(0,20),episode?oneRow(episode,scene.episodeOffset??0):page.slice(20),s.method, (s.live?"LIVE":time(scene.position)+" / "+time(s.duration)+(s.duration!==null&&scene.position!=null?"  -"+time(Math.max(0,s.duration-scene.position)):"")), [s.user,s.device].filter(Boolean).join(" / ")];
+  rows=[episode?oneRow(title,offset):page.slice(0,20),episode?oneRow(episode,scene.episodeOffset??0):page.slice(20),s.method, (s.live?"LIVE":time(scene.position)+" / "+time(s.duration)+(s.duration!==null&&scene.position!=null?"  -"+time(Math.max(0,s.duration-scene.position)):"")), !scene.privateMode&&s.user?"USER "+s.user:"",!scene.privateMode&&s.device?"DEVICE "+s.device:""];
+  identities=!!(rows[4]||rows[5]);
+  if(!rows[4]&&rows[5]){rows[4]=rows[5];rows[5]="";}
  }else if(library){
   const c=scene.counts!;
   const mask=scene.libraryMask??allCategories,playing=visiblePlaying(mask,scene.playingMask??0);
@@ -86,7 +89,7 @@ export function render(scene:Scene):Elements{
   }
   header=scene.title;
  }else{
-  miniLine(a,scene.title,scene.kind==="menu"?3:5);
+  miniLine(a,scene.title,5);
   miniLine(b,scene.status,scene.kind==="message"?7:4);
  }
  const e:Elements=[
@@ -97,10 +100,10 @@ export function render(scene:Scene):Elements{
  {type:"text",id:"rear-head",display:"back",text:clip(header,18),font:"bold",x:3,y:2,align:"top_left",color:white,z_index:2},
  {type:"text",id:"rear-badge",display:"back",text:clip(scene.badge,14)||" ",font:"small",x:144,y:4,align:"top_right",color:grey,z_index:2}
  ];
- for(let i=0;i<5;i++){
-  const y=playing?[21,31,39,50,60][i]:[20,30,40,50,60][i];
-  e.push({type:"text",id:"rear-row"+i,display:"back",text:clip(rows[i]??"")||" ",font:"small",x:3,y,align:"top_left",color:i===0?white:grey,z_index:2});
+ const rowPositions=identities?[19,28,37,46,55,64]:playing?[21,31,39,50,60,64]:[20,30,40,50,60,64];
+ for(let i=0;i<rowPositions.length;i++){
+  e.push({type:"text",id:"rear-row"+i,display:"back",text:rearFit(rows[i]??"")||" ",font:"small",x:3,y:rowPositions[i],align:"top_left",color:i===0?white:grey,z_index:2});
  }
- e.push({type:"text",id:"rear-footer",display:"back",text:clip(footer)||" ",font:"small",x:3,y:70,align:"top_left",color:white,z_index:2});
+ e.push({type:"text",id:"rear-footer",display:"back",text:rearFit(footer)||" ",font:"small",x:3,y:identities?73:70,align:"top_left",color:white,z_index:2});
  return e;
 }

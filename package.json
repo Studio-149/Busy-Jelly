@@ -1,7 +1,7 @@
 {
   "name": "dev.studio149.busyjelly",
   "private": true,
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Standalone Jellyfin monitor for BUSY Bar.",
   "author": "Studio 149",
   "type": "module",
