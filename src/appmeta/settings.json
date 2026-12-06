@@ -2,97 +2,128 @@
   "format_version": 1,
   "version": 1,
   "fields": {
-    "address": {
-      "type": "string",
-      "label": "Jellyfin server URL",
-      "description": "Final server base URL, with scheme, port and proxy prefix.",
-      "default": "",
-      "max_length": 180
-    },
-    "api_key": {
-      "type": "string",
-      "label": "Jellyfin API key",
-      "description": "Dedicated revocable key; may grant administrator-level access.",
-      "default": "",
-      "max_length": 128,
-      "sensitive": true
-    },
-    "plain_http": {
-      "type": "boolean",
-      "label": "Allow plaintext HTTP",
-      "description": "Trusted LAN only; credentials and data are unencrypted.",
-      "default": false
-    },
     "display_mode": {
       "type": "enum",
       "label": "Display mode",
-      "description": "On both screens. Auto checks playback and totals. Now Playing Only checks playback. Library Only checks totals without monitoring playback.",
+      "description": "Both screens. Auto shows library totals until playback starts. Choose one mode to skip requests for the other.",
       "default": "auto",
       "options": [
-        {"value": "auto", "label": "Auto"},
-        {"value": "playing", "label": "Now Playing Only"},
-        {"value": "library", "label": "Library Only"}
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "playing",
+          "label": "Now Playing Only"
+        },
+        {
+          "value": "library",
+          "label": "Library Only"
+        }
       ]
     },
-    "show_titles": {
-      "type": "boolean",
-      "label": "Both: Show media titles",
-      "description": "Show media titles, including series, episodes and artists, on both screens.",
-      "default": true
+    "connection": {
+      "type": "group",
+      "label": "Connection",
+      "description": "Set the Jellyfin server and API key.",
+      "fields": {
+        "address": {
+          "type": "string",
+          "label": "Jellyfin server URL",
+          "description": "Final server base URL, with scheme, port and proxy prefix.",
+          "default": "",
+          "max_length": 180
+        },
+        "api_key": {
+          "type": "string",
+          "label": "Jellyfin API key",
+          "description": "Dedicated revocable key; may grant administrator-level access.",
+          "default": "",
+          "max_length": 128,
+          "sensitive": true
+        },
+        "plain_http": {
+          "type": "boolean",
+          "label": "Allow unencrypted HTTP",
+          "description": "Trusted LAN only; credentials and data are unencrypted.",
+          "default": false
+        }
+      }
     },
-    "show_users": {
-      "type": "boolean",
-      "label": "Rear: Show usernames",
-      "description": "Show who is watching or listening on the rear screen only.",
-      "default": false
+    "library": {
+      "type": "group",
+      "label": "Library tiles",
+      "description": "Both screens. Turn all tiles off to skip library requests.",
+      "fields": {
+        "library_movies": {
+          "type": "boolean",
+          "label": "Movies",
+          "description": "Show the movies count on both screens.",
+          "default": true
+        },
+        "library_series": {
+          "type": "boolean",
+          "label": "Series",
+          "description": "Show the series count on both screens.",
+          "default": true
+        },
+        "library_episodes": {
+          "type": "boolean",
+          "label": "Episodes",
+          "description": "Show the episodes count on both screens.",
+          "default": true
+        },
+        "library_songs": {
+          "type": "boolean",
+          "label": "Songs",
+          "description": "Show the songs count on both screens.",
+          "default": true
+        }
+      }
     },
-    "show_devices": {
-      "type": "boolean",
-      "label": "Rear: Show device names",
-      "description": "Show the playback device or client on the rear screen only.",
-      "default": false
+    "privacy": {
+      "type": "group",
+      "label": "Privacy",
+      "description": "Choose what others can see. Press the wheel in the app for Quick Privacy.",
+      "fields": {
+        "show_titles": {
+          "type": "boolean",
+          "label": "Both: Show media titles",
+          "description": "Show media titles, including series, episodes and artists, on both screens.",
+          "default": true
+        },
+        "show_users": {
+          "type": "boolean",
+          "label": "Rear: Show usernames",
+          "description": "Show who is watching or listening on the rear screen only.",
+          "default": false
+        },
+        "show_devices": {
+          "type": "boolean",
+          "label": "Rear: Show device names",
+          "description": "Show the playback device or client on the rear screen only.",
+          "default": false
+        }
+      }
     },
-    "show_totals": {
-      "type": "boolean",
-      "label": "Both: Show library totals",
-      "description": "Show library counts on both screens. The switches below choose which categories appear.",
-      "default": true
-    },
-    "library_movies": {
-      "type": "boolean",
-      "label": "Both: Library movies",
-      "description": "Show the movies count on both displays.",
-      "default": true
-    },
-    "library_series": {
-      "type": "boolean",
-      "label": "Both: Library series",
-      "description": "Show the series count on both displays.",
-      "default": true
-    },
-    "library_episodes": {
-      "type": "boolean",
-      "label": "Both: Library episodes",
-      "description": "Show the episodes count on both displays.",
-      "default": true
-    },
-    "library_songs": {
-      "type": "boolean",
-      "label": "Both: Library songs",
-      "description": "Show the songs count on both displays.",
-      "default": true
-    },
-    "auto_cycle": {
-      "type": "boolean",
-      "label": "Both: Cycle active streams",
-      "description": "Switch the active stream on both screens once the current title has had time to scroll.",
-      "default": true
-    },
-    "notification_sounds": {
-      "type": "boolean",
-      "label": "Audio: Notification sounds",
-      "description": "Play a sound when playback starts or ends. No change to either screen.",
-      "default": false
+    "playback": {
+      "type": "group",
+      "label": "Playback",
+      "description": "Stream switching and optional sound.",
+      "fields": {
+        "auto_cycle": {
+          "type": "boolean",
+          "label": "Both: Cycle active streams",
+          "description": "Show active streams in turn on both screens. Off keeps the stream you choose with the wheel.",
+          "default": true
+        },
+        "notification_sounds": {
+          "type": "boolean",
+          "label": "Audio: Playback alerts",
+          "description": "Play a sound when playback starts or ends. No change to either screen.",
+          "default": false
+        }
+      }
     }
   }
 }

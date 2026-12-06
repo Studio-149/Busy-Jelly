@@ -158,7 +158,7 @@ function main():void{
   const tiles=cfg.libraryMask;
   if(cfg.mode==="library"){
    const footer=restart?"BACK TO EXIT":"START REFRESH / OK PRIVACY";
-   if(!p.totals||!tiles)return {...base,status:privacy?"PRIVATE":"TOTALS OFF",rows:["Library totals hidden","Playback not monitored"],footer};
+   if(!p.totals||!tiles)return {...base,status:privacy?"PRIVATE":"TOTALS OFF",rows:[privacy?"Library totals hidden":"No library tiles enabled","Playback not monitored"],footer};
    if(!cf)return {...base,title:"LIBRARY",status:countsIssue??"LOADING STATS",rows:countsIssue?(setupHelp[countsIssue]??["Counts unavailable"]):["Waiting for library counts"],footer};
    return {...base,kind:"library",title:"LIBRARY ONLY",badge:"TOTALS",counts,libraryMask:tiles,rows:
     shownCategories(tiles).map(v=>libraryCountRow(v.label,v.short,counts?.[v.key])),footer};
@@ -187,7 +187,7 @@ function main():void{
   resetMarquees();
   if(cfg.mode==="playing")return {...base,status:"NO PLAYBACK",rows:["Watching for active streams","Library is off in Setup"],footer:"START REFRESH / OK PRIVACY"};
   const label=recovering?"UPDATING":total===1?"1 ACTIVE":total>1?total+" ACTIVE":"IDLE";
-  if(!p.totals||!tiles)return {...base,kind:"message",title:"BUSY JELLY",status:privacy?"PRIVATE":label,badge:label,rows:["LIBRARY TOTALS HIDDEN",label],footer:"START AUTO / OK PRIVACY"};
+  if(!p.totals||!tiles)return {...base,kind:"message",title:"BUSY JELLY",status:privacy?"PRIVATE":label,badge:label,rows:[privacy?"LIBRARY TOTALS HIDDEN":"NO LIBRARY TILES",label],footer:"START AUTO / OK PRIVACY"};
   if(!cf)return {...base,kind:"message",title:"LIBRARY",status:countsIssue?"STATS STALE":"LOADING STATS",badge:label,rows:[label,countsIssue?"Counts unavailable":"Waiting for library counts"],footer:"START AUTO / OK PRIVACY"};
   return {...base,kind:"library",title:autoView?"LIBRARY":"LIBRARY VIEW",status:label,badge:label,counts,libraryMask:tiles,playingMask:sessions?.playing??0,refreshing:recovering,rows:
    shownCategories(tiles).map(v=>libraryCountRow(v.label,v.short,counts?.[v.key])),

@@ -7,7 +7,8 @@ import {collectSessions,countsShape,sessionShape,parseCounts,parseSession,progre
 import {Marquee,displayText,titleWidth} from "../src/marquee.ts";
 import {render,shortCount,time} from "../src/display.ts";
 const enc=new TextEncoder(), base={address:"https://Media.Example:9443/jellyfin/web/index.html",api_key:"synthetic-Key"};
-const cfg=configOf(base);
+const configure=(connection)=>configOf({connection});
+const cfg=configure(base);
 const entry=(id="a",name="A Film",extra={})=>({Id:id,UserName:"Fixture viewer",DeviceName:"Fixture TV",NowPlayingItem:{Id:"media-"+id,Name:name,Type:"Movie",RunTimeTicks:72000000000},PlayState:{IsPaused:false,PositionTicks:1200000000,PlayMethod:"DirectPlay"},...extra});
 const bytes=s=>enc.encode(s);
 function chunks(data,step=7){const b=typeof data==="string"?bytes(data):data;let i=0;return new ReadableStream({pull(controller){if(i===b.length){controller.close();return;}controller.enqueue(b.subarray(i,i+step));i=Math.min(b.length,i+step);}});}
@@ -19,15 +20,15 @@ async function sessions(data,p=defaults,step=7){
 test("normalize base path and use modern header without credentials in URL",()=>{
  assert.equal(cfg.base,"https://media.example:9443/jellyfin");
  assert.match(authorization(cfg,"bj-test","0.1.0"),/^MediaBrowser Token="synthetic-Key", Client="Busy%20Jelly", Device="BUSY%20Bar"/);
- assert.equal(configOf({address:"http://192.168.10.2:8096/",api_key:"test",plain_http:true}).base,"http://192.168.10.2:8096");
+ assert.equal(configure({address:"http://192.168.10.2:8096/",api_key:"test",plain_http:true}).base,"http://192.168.10.2:8096");
 });
 test("reject malformed URLs, insecure HTTP without consent, and absent keys",()=>{
  for(const address of ["ftp://media","https://user:pass@media","https://media/a/../b","https://media/%2f","https://media#fragment","https://media?key=x","https://localhost","https://127.0.0.1","https://0x7f000001","https://127.1","https://999.1.1.1","https://media:65536","https://media//api"]){
-  assert.throws(()=>configOf({...base,address}),/BAD URL/,address);
+  assert.throws(()=>configure({...base,address}),/BAD URL/,address);
  }
- assert.throws(()=>configOf({...base,address:"http://media"}),/HTTP LOCKED/);
+ assert.throws(()=>configure({...base,address:"http://media"}),/HTTP LOCKED/);
  assert.throws(()=>configOf({}),/SETUP/);
- assert.throws(()=>configOf({...base,api_key:"abc\r\nOther: x"}),/AUTH FAILED/);
+ assert.throws(()=>configure({...base,api_key:"abc\r\nOther: x"}),/AUTH FAILED/);
 });
 test("count fields distinguish real zero from unknown; reject non-Jellyfin objects",()=>{
  assert.deepEqual(parseCounts({MovieCount:0,SeriesCount:12,EpisodeCount:-1}),{movies:0,series:12,episodes:null,songs:null});

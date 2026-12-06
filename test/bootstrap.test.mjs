@@ -17,7 +17,8 @@ test("consistent package, lock, and native identity", () => {
   assert.ok(manifest.heap_size_kib >= 1 && manifest.heap_size_kib <= 512);
 });
 test("blank credentials and conservative privacy defaults", () => {
-  const f = settings.fields;
+  const { connection, privacy, playback } = settings.fields;
+  const f = {...connection.fields, ...privacy.fields, ...playback.fields};
   assert.equal(f.address.default, "");
   assert.equal(f.api_key.default, "");
   assert.equal(f.api_key.sensitive, true);
@@ -25,7 +26,7 @@ test("blank credentials and conservative privacy defaults", () => {
     assert.equal(f[key].type, "boolean");
     assert.equal(f[key].default, false);
   }
-  for (const key of ["show_titles", "show_totals", "auto_cycle"]) {
+  for (const key of ["show_titles", "auto_cycle"]) {
     assert.equal(f[key].type, "boolean");
     assert.equal(f[key].default, true);
   }

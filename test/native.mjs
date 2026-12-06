@@ -54,7 +54,8 @@ try{
   const u="/api/apps/settings?app_id="+id,v=await(await req(u)).json();
   const path=encodeURIComponent("/ext/user_assets/"+id+"/appmeta/settings.json");
   const schema=await(await req("/api/storage/read?path="+path)).json();
-  const merged=Object.fromEntries(Object.entries(schema.fields).map(([k,f])=>[k,values[k]??v.values[k]??f.default]));
+  const apply=(fields,current)=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.type==="group"?apply(f.fields,current[k]??{}):values[k]??current[k]??f.default]));
+  const merged=apply(schema.fields,v.values);
   await req(u,"PUT",{version:v.version,values:merged});
  }
  check((await(await req("/api/version")).json()).api_semver==="27.16.0","stock firmware/API");
@@ -64,8 +65,11 @@ try{
   await cli("app","install",prior);
   await setting(legacy);
   await cli("app","install",archive);
-  const updated=await(await req("/api/apps/settings?app_id="+id)).json();
-  check(Object.entries(legacy).every(([k,v])=>updated.values[k]===v),"upgrade preserves connection and existing privacy preferences");
+  const beforeMigration=await(await req("/api/apps/settings?app_id="+id)).json();
+  check(beforeMigration.values.address===legacy.address&&beforeMigration.values.connection===undefined,"firmware retains the flat preview settings until Settings is saved");
+  await setting(legacy);
+  const {connection,privacy,playback}=await(await req("/api/apps/settings?app_id="+id)).json().then(x=>x.values);
+  check(connection.address===legacy.address&&connection.api_key===legacy.api_key&&connection.plain_http&&privacy.show_titles===false&&playback.auto_cycle===false,"explicit preview migration preserves connection and existing privacy preferences");
   await setting({address:"",api_key:"",show_titles:true});
  }else await cli("app","install",archive);
  await cli("app","run",id);
@@ -195,6 +199,13 @@ try{
  check(await until(()=>calls("Items/Counts")>libraryCounts,18000),"Library Only Start refreshes counts");
  await wait(4500);
  check(calls("Sessions")===librarySessions,"Library Only makes zero session requests");
+ await setting({library_movies:false,library_series:false,library_episodes:false,library_songs:false});
+ check(await until(async()=> (await screen()).equals(frontOf({status:"TOTALS OFF"})),28000),"all four tiles off is explicit in Library Only");
+ const noTiles=f.requests.length;
+ await key("start");await wait(4500);
+ check(f.requests.length===noTiles,"refresh with all four tiles off makes no Jellyfin requests");
+ await setting({library_movies:true,library_series:true,library_episodes:true,library_songs:true});
+ check(await until(async()=> (await screen()).equals(library),28000),"turning tiles back on restores the library");
 
  await setting({display_mode:"playing"});
  check(await until(async()=> (await top()).equals(topFor("REAR CHECK")),28000),"Now Playing Only displays active playback");
