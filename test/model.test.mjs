@@ -53,7 +53,7 @@ test("malformed/truncated JSON is not idle",async()=>{
 test("idle, episode, music, paused, seek, live and unknown playback",async()=>{
  const episode=entry("b","The Hidden Garden",{NowPlayingItem:{Id:"ep",Type:"Episode",SeriesName:"Harbor",Name:"The Hidden Garden",ParentIndexNumber:2,IndexNumber:3,RunTimeTicks:30000000000},PlayState:{IsPaused:true,PositionTicks:1200000000,PlayMethod:"Transcode"}});
  const music=entry("c","Dawn",{NowPlayingItem:{Id:"song",Type:"Audio",Name:"Dawn",Artists:["Studio Orchestra"]},PlayState:{IsPaused:false,PositionTicks:100000000}});
- const live=entry("d","Channel",{NowPlayingItem:{Id:"tv",Type:"TvChannel",Name:"Channel"}});
+ const live=entry("d","Channel",{NowPlayingItem:{Id:"tv",Type:"TvChannel",Name:"Channel"},PlayState:{IsPaused:false}});
  const result=await sessions([{Id:"idle",NowViewingItem:{Name:"Menu"}},episode,music,live]);
  assert.equal(result.total,3);
  assert.equal(result.items[0].title,"Harbor - S2E3 - The Hidden Garden");
