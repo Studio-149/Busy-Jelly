@@ -19,9 +19,10 @@ export async function projectResponse(r:Response,shape:Shape,emit?: (value:unkno
  if(length!==null&&Number(length)>MAX_BODY){await discard(r);throw Error("REPLY TOO LARGE");}
  if(!r.body||typeof r.body.getReader!=="function"){await discard(r);throw Error("RESTART APP");}
  const reader=r.body.getReader(),parser=new Projection(shape,emit);
- let size=0,failure:unknown,obsolete=false,started=Date.now(),sinceYield=0,lastYield=started;
- // Drain rejected finite replies without buffering. A deadline/huge continuing body
- // cancels the reader and stops subsequent polls until relaunch on this runtime.
+ let size=0,failure:unknown,obsolete=false,sinceYield=0,lastYield=Date.now();
+ // Keep draining finite bodies without buffering them. The playback age check
+ // handles a slow response separately; do not poison this runtime solely for
+ // taking a long time to read a well-formed response within the byte cap.
  while(true){
   let part:ReadableStreamReadResult<Uint8Array>;
   try{part=await reader.read();}catch{throw Error("OFFLINE");}
@@ -43,7 +44,7 @@ export async function projectResponse(r:Response,shape:Shape,emit?: (value:unkno
     }
    }
   }catch(e){failure=e;}
-  if(size>MAX_BODY*2||Date.now()-started>18000){
+  if(size>MAX_BODY*2){
    try{await reader.cancel();}catch{/* cancellation is best effort */}
    throw Error("RESTART APP");
   }

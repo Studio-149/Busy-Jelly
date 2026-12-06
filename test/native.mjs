@@ -131,10 +131,15 @@ try{
  const movieRail=(f)=>f.subarray(72*15*3);
  check(movieRail(await screen()).some(x=>x!==0),"one progress rail remains during a retry");
  check(await until(async()=>{const now=await screen();return now.subarray(0,72*8*3).equals(topFor("SUNDAY FILM"))&&!recoveryFront.some(x=>x.equals(now));},9000),"successful retry restores the play icon");
- f.delayNextSession(16500);
- check(await until(async()=>{const now=await screen();return recoveryFront.some(x=>x.equals(now));},24000),"a slow poll does not replace playback with STREAM STALE");
- check(await until(async()=>{const now=await screen();return now.subarray(0,72*8*3).equals(topFor("SUNDAY FILM"))&&!recoveryFront.some(x=>x.equals(now));},8500),"slow successful poll recovers in place");
-
+ f.streamNextSession(21200);
+ // Response headers and chunks start promptly, but their transfer runs beyond
+ // the old 18-second cutoff. Use new media so the recovered frame proves that
+ // the late response was accepted, not a held or cached playback view.
+ f.change([movie("next","NEXT FILM",{NowPlayingQueue:queue})]);
+ const restartApp=frontOf({status:"RESTART APP"});
+ let restartSeen=false;
+ check(await until(async()=>{const now=await screen();restartSeen||=now.equals(restartApp);return recoveryFront.some(x=>x.equals(now));},24000),"a slow body does not replace playback with STREAM STALE");
+ check(await until(async()=>{const now=await screen();restartSeen||=now.equals(restartApp);return now.subarray(0,72*8*3).equals(topFor("NEXT FILM"));},15000)&&!restartSeen,"body streaming beyond 18 seconds recovers without restart");
  await key("ok");await key("ok");
  check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"quick privacy hides both episode and series titles");
  const launcher=async()=>(await(await req("/_emu/state")).json()).running;

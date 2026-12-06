@@ -4,7 +4,7 @@ export function movie(id,name,extra={}){
 }
 export const counts={MovieCount:482,SeriesCount:76,EpisodeCount:3200,SongCount:1800};
 export async function fixture(host){
- let sessions=[{Id:"idle"}],offline=false,statsOffline=false,sessionFault=0,sessionDelay=0;
+ let sessions=[{Id:"idle"}],offline=false,statsOffline=false,sessionFault=0,sessionStream=0;
  const requests=[];
  const server=http.createServer((req,res)=>{
   const path=req.url,method=req.method;requests.push({path,method,at:Date.now(),authorized:(req.headers.authorization||"").startsWith('MediaBrowser Token="synthetic-only"')});
@@ -14,13 +14,25 @@ export async function fixture(host){
   if(offline)return reply(503,{});
   if(path==="/media/Items/Counts")return reply(statsOffline?503:200,statsOffline?{}:counts);
   if(path==="/media/Sessions"){
-   const delay=sessionDelay;sessionDelay=0;
-   if(delay)return void setTimeout(()=>reply(200,sessions),delay);
+   if(sessionStream){
+    const duration=sessionStream;sessionStream=0;
+    const body=JSON.stringify(sessions),blocks=11;
+    res.writeHead(200,{"Content-Type":"application/json"});
+    let i=0,timer;
+    res.once("close",()=>clearTimeout(timer));
+    const send=()=>{
+     const chunk=body.slice(Math.floor(i*body.length/blocks),Math.floor((i+1)*body.length/blocks));
+     if(++i===blocks){res.end(chunk);return;}
+     res.write(chunk);
+     timer=setTimeout(send,duration/(blocks-1));
+    };
+    send();return;
+   }
    if(sessionFault){sessionFault--;return reply(503,{});}
    return reply(200,sessions);
   }
   reply(404,{});
  });
  await new Promise((ok,no)=>{server.once("error",no);server.listen(0,host,ok);});
- return {port:server.address().port,requests,change:v=>sessions=v,fail:v=>offline=v,failStats:v=>statsOffline=v,failNextSession:()=>sessionFault++,delayNextSession:ms=>sessionDelay=ms,close:()=>new Promise(r=>server.close(r))};
+ return {port:server.address().port,requests,change:v=>sessions=v,fail:v=>offline=v,failStats:v=>statsOffline=v,failNextSession:()=>sessionFault++,streamNextSession:ms=>sessionStream=ms,close:()=>new Promise(r=>server.close(r))};
 }
