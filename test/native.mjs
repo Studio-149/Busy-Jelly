@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import {mkdtemp,mkdir,writeFile,rm,readFile} from "node:fs/promises";
+import {tmpdir,networkInterfaces} from "node:os";
+import {join,resolve} from "node:path";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+import {setTimeout as wait} from "node:timers/promises";
+import {pathToFileURL} from "node:url";
+import {fixture,movie} from "./mock-server.mjs";
+import {render} from "../src/display.ts";
+import {displayText} from "../src/marquee.ts";
+
+const emu=process.env.BUSY_EMULATOR_DIR;
+assert.ok(emu,"Set BUSY_EMULATOR_DIR to an official emulator checkout");
+const host=process.env.JELLY_FIXTURE_HOST||Object.values(networkInterfaces()).flat().find(x=>x.family==="IPv4"&&!x.internal)?.address;
+assert.ok(host,"Set JELLY_FIXTURE_HOST to this host's non-loopback test IPv4 address");
+const {startServer}=await import(pathToFileURL(join(emu,"packages/server/server.mjs")));
+const {encodeScreenPng}=await import(pathToFileURL(join(emu,"packages/server/capture/png.mjs")));
+const exec=promisify(execFile),id="dev.studio149.busyjelly",archive=resolve("dist",id+".tgz");
+const out=resolve(process.env.BUSY_TEST_OUT||".busy-test/native");
+await mkdir(out,{recursive:true});
+const data=await mkdtemp(join(tmpdir(),"busy-jelly-native-")),f=await fixture(host);
+let s;const checks=[];
+const check=(condition,label)=>{assert.ok(condition,label);checks.push(label);console.log("PASS",label);};
+const base={kind:"message",title:"BUSY JELLY",status:"SETUP",badge:"",rows:[],footer:"",total:0,index:1,available:0,offset:0,privateMode:false};
+function bitmap(el){
+ const l=el.data.split("\n"),[w,h,n]=l[1].split(" ").map(Number),colors=new Map();
+ for(const row of l.slice(2,2+n)){
+  const [ch,,hex]=row.split(" ");
+  colors.set(ch,Buffer.from([parseInt(hex.slice(5,7),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(1,3),16)]));
+ }
+ return Buffer.concat(l.slice(2+n,2+n+h).flatMap(row=>Array.from(row).map(ch=>colors.get(ch))));
+}
+function frontOf(scene){
+ const elements=render({...base,...scene});
+ return Buffer.concat(["front-top","front-bottom"].map(id=>bitmap(elements.find(x=>x.id===id))));
+}
+const library=frontOf({kind:"library",title:"LIBRARY",counts:{movies:482,series:76,episodes:3200,songs:1800}});
+const sample={id:"a",mediaId:"media-a",title:"",kind:"MOVIE",user:"",device:"",paused:false,method:"DIRECT PLAY",position:120,duration:7200,live:false,observed:0};
+const topFor=(title,offset=0)=>frontOf({kind:"playing",title:displayText(title),offset,session:sample,position:120}).subarray(0,72*8*3);
+try{
+ s=await startServer({dataDir:data,port:0,firmware:"1.5.1",allowLocal:[f.port]});
+ const req=async(path,method="GET",body)=>{
+  const response=await fetch(s.url+path,{method,signal:AbortSignal.timeout(6000),...(body===undefined?{}:{headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})});
+  assert.ok(response.ok,method+" "+path+" "+response.status);return response;
+ };
+ const cli=(...a)=>exec(process.execPath,[resolve("node_modules/@busy-app/cli/dist/index.js"),...a,"--addr",new URL(s.url).host],{timeout:45000});
+ const screen=async(d=0)=>Buffer.from(await(await req("/api/screen?display="+d)).text(),"base64");
+ const top=async()=> (await screen()).subarray(0,72*8*3);
+ async function shot(n){for(const [i,d] of ["front","back"].entries())await writeFile(join(out,n+"-"+d+".png"),encodeScreenPng(d,await screen(i)));}
+ async function key(k,n=1){for(let i=0;i<n;i++){await req("/api/input?key="+k,"POST");await wait(180);}await wait(300);}
+ async function until(fn,ms=16000){const t=Date.now()+ms;while(Date.now()<t){if(await fn())return true;await wait(100);}return false;}
+ async function setting(values){
+  const u="/api/apps/settings?app_id="+id,v=await(await req(u)).json();
+  await req(u,"PUT",{version:v.version,values:{...v.values,...values}});
+ }
+ check((await(await req("/api/version")).json()).api_semver==="27.16.0","stock firmware/API");
+ await cli("app","install",archive);await cli("app","run",id);
+ check(await until(async()=> (await screen()).equals(frontOf({status:"SETUP"}))),"blank setup renders");
+ check(f.requests.length===0,"blank settings make no remote request");await shot("01-setup");
+ const input={address:"http://"+host+":"+f.port+"/media/web/index.html",api_key:"synthetic-only",plain_http:true,auto_cycle:false};
+ await setting({...input,api_key:"invalid"});await key("start");
+ check(await until(async()=> (await screen()).equals(frontOf({status:"AUTH FAILED"}))),"invalid API key is actionable");
+ await setting(input);await key("start");
+ check(await until(async()=> (await screen()).equals(library)),"read-only setup recovers to library totals");await shot("02-library");
+ const long="THE LONG ROAD TO A DISTANT HARBOR";
+ const queue=Array.from({length:160},(_,i)=>({Id:String(i),Ignored:"x".repeat(220)}));
+ f.change([movie("a",long,{NowPlayingQueue:queue}),movie("b","Dawn")]);
+ check(await until(async()=> (await top()).equals(topFor(long))),"large nested session reply switches to Now Playing");
+ check(await until(async()=>{const t=await top();return [1,2,3,4,5,6,7,8].some(o=>t.equals(topFor(long,o)));},10000),"long title scrolls at native size");await shot("03-playing");
+ await key("up");
+ check(await until(async()=> (await top()).equals(topFor("Dawn"))),"wheel selects second active stream");await shot("04-second");
+ await key("ok");await key("ok");
+ check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"quick privacy replaces media title");await shot("05-private");
+ await cli("app","stop",id);await cli("app","run",id);
+ check(await until(async()=> (await top()).equals(topFor("PRIVATE"))),"privacy survives app restart");
+ await key("ok");await key("ok");
+ check(await until(async()=> (await top()).equals(topFor(long))),"disable privacy restores title from fresh response");
+ f.change([{Id:"idle"}]);
+ check(await until(async()=> (await screen()).equals(library)),"fresh empty playback returns to library");
+ f.fail(true);
+ check(await until(async()=> (await screen()).equals(frontOf({status:"OFFLINE"}))),"unreachable server does not report idle");await shot("06-offline");
+ f.fail(false);await key("start");
+ check(await until(async()=> (await screen()).equals(library)),"read-only refresh recovers");
+ const launcher=async()=>(await(await req("/_emu/state")).json()).running;
+ check((await launcher())?.id===id,"app running before Back");
+ await key("back");check(await until(async()=>await launcher()===null,12000),"Back terminates native app");
+ check(f.requests.every(r=>r.method==="GET"&&["/media/Sessions","/media/Items/Counts"].includes(r.path)),"all remote requests are allowlisted GETs");
+ await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"synthetic",remoteRequests:f.requests.length},null,2)+"\n");
+}finally{await s?.stop();await f.close();await rm(data,{recursive:true,force:true});}

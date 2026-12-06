@@ -1,15 +1,25 @@
-# Release acceptance — product tests not yet executed
+# Development validation — 0.1.0
 
-The checked-in 0.0.1 bootstrap has identity/settings unit tests and CI; these are not Jellyfin integration or emulator acceptance. See DEVELOPMENT.md for the staged first task.
+The 0.1.0 implementation replaces the native bootstrap. Do not equate committed code, CI, official emulator behavior, real Jellyfin compatibility or physical hardware testing.
 
-- [ ] Fetch current BUSY instructions, verify the checked-in starter and committed lockfile, typecheck/tests/clean busy-cli build; audit bundled licenses.
-- [ ] Confirm server versions, /Items/Counts and /Sessions semantics, Authorization MediaBrowser header and least-privilege options on disposable Jellyfin. Test wrong/revoked key, blank setup, proxy prefix, custom port, HTTPS trust/rejection and no downgrade/redirect.
-- [ ] Fresh install makes no external request until configured; successful setup opens dashboard. No remote write endpoints; synthetic fixture asserts GET-only requests and allowed paths.
-- [ ] Idle → movie/episode/music playing → paused → resumed → seek → stopped → idle; live/unknown duration and missing fields; multiple concurrent sessions, stable selection across reordering and disappearing session, manual hold and automatic cycling.
-- [ ] Long title beginning/end holds, complete scrolling, short stationary title, unchanged title refresh doesn't reset, unsupported characters/very long strings bounded, both displays readable. Test on hardware with progress updates and simultaneous network requests.
-- [ ] Individual privacy toggles and quick mode on both displays, prioritized redaction including pending draws and delayed responses (measure hardware latency); restart retains privacy setting but no viewing history. Test privacy exit restoring only previous preferences.
-- [ ] Counts/session freshness independent; missing/malformed/oversize responses, timeout, offline/recovery, no false idle on failed poll. Measure representative busy-server payloads on stock device; bound heap, request overlap, render frequency and exit cleanup.
-- [ ] Official emulator and physical Bar direct connection with no development backend; read-only existing server test if authorized. Record actual firmware, version, SHA and scope, separately distinguish emulator and physical HTTPS.
-- [ ] Original native icons, synthetic native 72×16 and 160×80 gallery, enlarged preview. Catalog manifest and privacy links at exact source pin; local preflight; author checklist/AI disclosure only when authorized. Never claim approval or publication from local tests.
+## Reproduce
 
-The previous BUSY agent short URL was inaccessible during preparation; re-fetch before implementation. No product, real-server or native-device tests are claimed by this plan; CI status is recorded separately.
+```sh
+npm ci
+npm run typecheck
+npm test
+npm run build
+BUSY_EMULATOR_DIR=/path/to/emulator npm run test:native
+```
+
+The focused tests cover URL/header validation, count/session models, streamed JSON projection (including chunk boundaries and oversized/malformed replies), GET-only routing, privacy projection, session ordering, progress, marquee acknowledgement and native bitmap dimensions. Native smoke uses a synthetic fixture on a single explicitly allowed port with stock emulator firmware 1.5.1/API 27.16.0. Check the CI job and native report for actual outcomes.
+
+## Release gate
+
+- [ ] Confirm results from the exact clean locked build and native emulator, inspect screenshots.
+- [ ] Disposable Jellyfin with dedicated key: verify actual JSON fields, session semantics, counts, proxy prefix, wrong/revoked key, trusted HTTPS and self-signed rejection. No live server changes.
+- [ ] Stock physical Bar: direct authenticated reads and representative real session response sizes, heap/resource measurement, slow/oversized cases, scroll speed, privacy-redaction latency, settings masking, clean exit.
+- [ ] Validate all privacy toggles, multiple streams, pause/seek/live/stop, recovery and restart on target firmware.
+- [ ] Verify native icons and actual synthetic screenshots, bundled license notices, current catalog preflight and independent build; no submission without authorization.
+
+Official agent short URL was inaccessible; official firmware 1.5.1 JS docs and stream implementation were inspected directly. No real-server or physical acceptance is claimed here.

@@ -2,23 +2,29 @@
 
 Your media server, at a glance.
 
-An independent, standalone Jellyfin monitor for BUSY Bar by Studio 149. **Status: development bootstrap (0.0.1).** The native launch/exit probe is not a functional monitor or catalog candidate.
+Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Development version 0.1.0 — not yet a published app.** The current implementation is read-only and runs directly on the Bar.
 
-## Planned experience
+![Original jellyfish launcher icons](docs/icon-preview.png)
 
-- Idle: library totals (movies, series, episodes, music) and active stream count.
-- Playback: automatically switch to Now Playing with a readable scrolling title, progress, paused/playing state and playback method when available.
-- Multiple streams: turn the wheel to select a stream, with optional automatic cycling.
-- Privacy: independent visibility switches for titles, usernames, devices and library counts, plus quick on-device privacy mode.
-- Direct connection to the user's Jellyfin server; no companion, telemetry or external backend. Read-only monitoring, no playback commands.
+## Connect
 
-## Planned setup
+1. Put BUSY Bar on a network that can reach your Jellyfin server. Open the Bar Web UI, choose **Apps → Busy Jelly → Settings**.
+2. Enter the final Jellyfin server base URL, e.g. `https://media.example.net/jellyfin` or `https://media.example.net:9443`. A trailing `/web` or `/web/index.html` is accepted; remove any browser fragment or query. Use a hostname or IPv4 address. URLs with credentials, escapes or IPv6 literals are not supported.
+3. In Jellyfin's administration dashboard, create a dedicated API key under API Keys and enter it in Busy Jelly's settings. The key can have administrator-level access even though this app only issues GETs. Marked sensitive means UI masking, not a guarantee of encrypted storage. Protect access to the Bar; revoke the dedicated key when no longer needed.
+4. Save, launch Busy Jelly, or press Start to reload from Setup. Connection testing uses read-only requests. Prefer HTTPS with a matching trusted certificate. HTTP requires explicit opt-in on a trusted LAN; no TLS bypass, silent downgrade or redirects. Never expose a server solely for this app.
 
-Open Busy Jelly's settings in the Bar Web UI. Enter the Jellyfin server base URL and a dedicated API key created in Jellyfin's administration dashboard. Prefer trusted HTTPS. API keys may have broad privileges even though this app only reads data; protect the Bar and revoke the key in Jellyfin when no longer needed. HTTP is off by default and requires explicit trusted-LAN opt-in. Never expose a server just for this app.
+## Use it
+
+- Idle: four aggregate tiles for movies, series, episodes and songs. Rear shows the values and active stream count. Unknown counts are not shown as zero.
+- Automatic Now Playing: scrolling title, playing/paused indicator, elapsed and total time, progress; the rear adds playback method, remaining time and optional names/devices. TV includes series and episode information; audio includes track/artist. Unknown durations and live streams do not invent percentages. Hours are marked H on the display.
+- Turn the wheel to select a stream; automatic cycling waits for a complete readable title scroll, with a manual selection hold. The app shows up to 12 streams in a stable order and reports the full observed active count (max 128 response entries).
+- **Start/Pause** switches between automatic and library views; it never pauses playback. **OK** opens options: Quick Privacy, view mode, read-only refresh and Setup help. **Back** returns or exits.
+- Long titles scroll only when needed, with a hold at each end. Identical session polls preserve scroll position; the display advances only after acknowledgement. Disabling scrolling shows a stationary ellipsis when required. The compact original font uppercases/transliterates common Latin accents, substitutes unsupported glyphs with ?, and limits displayed title text to 256 characters.
+- Settings offer independent title, user, device and library-count visibility; usernames and devices are off by default. Quick Privacy hides all these on both screens and survives restart. A draw already in flight cannot be recalled; a redacted frame is prioritized next. Optional transition sounds default off and are suppressed in Quick Privacy.
+
+The foreground monitor polls sessions about every 6 seconds, counts about every 2 minutes and local settings about every 15 seconds; slow or failed requests extend these intervals. Status and counts have separate freshness. No fresh session response means no idle claim or old title shown. No background monitoring while closed.
 
 ## Develop
-
-Use Node 24 (see `.nvmrc`). This repository has its own pinned package and lockfile, starter app manifest, settings schema, license notices and CI. Do not run the Lab's empty-directory scaffolder over it.
 
 ```sh
 npm ci
@@ -27,10 +33,6 @@ npm test
 npm run build
 ```
 
-Expected output: `dist/dev.studio149.busyjelly.tgz`. The current probe displays a development screen, responds to OK and exits via Back. It makes no Jellyfin requests; settings are schema-only until implementation.
+Node 24.16.0. Expected archive: `dist/dev.studio149.busyjelly.tgz`. Use the separate official emulator checkout and `BUSY_EMULATOR_DIR=/path/to/emulator npm run test:native` to exercise synthetic states. See [development contract](docs/DEVELOPMENT.md) and [validation](docs/VALIDATION.md) for what has actually been tested. The streamed JSON projection intentionally bounds response size and keeps only needed fields; oversized replies can require relaunch. Real server and physical device qualification remain separate gates.
 
-Start with [the first development task](docs/DEVELOPMENT.md). No private Lab checkout is required to build.
-
-See [product and implementation brief](docs/APP-BRIEF.md), [privacy design](docs/PRIVACY.md), [acceptance plan](docs/VALIDATION.md) and [development instructions](AGENTS.md). Setup instructions and compatibility claims will be finalized after native verification.
-
-Busy Jelly is not affiliated with Jellyfin or BUSY. Original artwork only. [MIT license](LICENSE).
+No companion, Studio 149 account, external relay or telemetry. [Privacy](docs/PRIVACY.md) · [MIT License](LICENSE) · [Bundled notices](src/THIRD_PARTY_NOTICES.txt). Busy Jelly is not affiliated with Jellyfin or BUSY.

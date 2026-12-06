@@ -1,6 +1,6 @@
 # Busy Jelly — product brief
 
-Selected 6 December 2026. App ID: dev.studio149.busyjelly. Repository: Studio-149/Busy-Jelly. Proposed catalog category Dev & Monitoring. Independent Jellyfin compatibility, original purple-blue pixel jellyfish mascot; no official branding or copied artwork. The product is planned; the repository contains only a native development probe and settings schema.
+Selected 6 December 2026. App ID: dev.studio149.busyjelly. Repository: Studio-149/Busy-Jelly. Proposed catalog category Dev & Monitoring. Independent Jellyfin compatibility, original purple-blue pixel jellyfish mascot; no official branding or copied artwork. The first product implementation is 0.1.0. This brief is the target scope; check VALIDATION.md for actual evidence and remaining differences.
 
 ## Native experience
 

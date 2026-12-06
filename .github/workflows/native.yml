@@ -1,0 +1,41 @@
+name: Native emulator
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/checkout@v5
+        with:
+          repository: busy-app/busybar-emulator
+          ref: dc97750700d5a8921d7b34a598b786bbd9381139
+          path: .busy-artifacts/emulator
+          persist-credentials: false
+      - run: npm run test:native
+        env:
+          BUSY_EMULATOR_DIR: ${{ github.workspace }}/.busy-artifacts/emulator
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: busy-jelly-native-synthetic
+          path: .busy-test/native/
+          if-no-files-found: ignore
