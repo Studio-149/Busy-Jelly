@@ -33,3 +33,14 @@ The tested source is [`8c75b6f081e5a821921db3241c1cc27ff8a024e5`](https://github
 - [ ] Verify native icons and actual synthetic screenshots, bundled license notices, current catalog preflight and independent build; no submission without authorization.
 
 Official agent short URL was inaccessible; official firmware 1.5.1 JS docs and stream implementation were inspected directly. No real-server or physical acceptance is claimed here.
+
+
+## Independent qualification on 2026-12-06
+
+Baseline software: `28ba75a` / 0.1.0, firmware 1.5.1 and device API 27.16.0. PiCodex built from a clean checkout: typecheck and all 16 focused tests passed. On the physical Bar, controlled synthetic responses verified blank setup, rejected key, a reverse-proxy prefix, library counts, long titles, stream selection, Quick Privacy on the front, restart persistence, a delayed response that did not restore the title, offline recovery and Back-to-exit. A rear frame change was observed on privacy activation, but that result alone is not a full pixel-level redaction audit.
+
+A separate disposable Jellyfin **12.4.0** instance accepted the app's modern Authorization header and dedicated key on both GET routes. The app parser successfully interpreted genuine empty library counts and a non-playing session without counting it as playback. Incorrect and revoked keys were refused. That test used a loopback-only server and did not connect to a household server.
+
+An intermediate fast-render 0.1.1 prototype replaced the large rear title bitmap with two lines of native text and was built and run independently. Its stock emulator passed all 17 checks. On the physical unit, the timed sample observed **three title frame changes in five seconds**, versus one in the baseline sample; the sampled Quick Privacy front repaint improved from about **2.1 s to 0.8 s**. These are comparison samples, not latency guarantees. Stream switching was still slow in that run. The hardened scroll pacing in the current revision passed 18 focused tests and all 17 stock emulator checks locally with Node 24.16.0, and still needs its own physical run. The physical Bar reported OFFLINE on a disposable self-signed endpoint. Direct hardware verification against real Jellyfin and the trusted HTTPS path remain separate release gates.
+
+No live-server configuration, playback or household data was used in these trials.

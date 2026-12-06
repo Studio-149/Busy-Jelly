@@ -154,7 +154,7 @@ function main():void{
    }
    if(!drawing)marquee.advance(now);
    const itemIndex=Math.max(0,items.findIndex(x=>x.id===selected))+1;
-   const estimated=progress(s,now,true),position=estimated===null?null:Math.floor(estimated);
+   const estimated=progress(s,now,true),position=estimated===null?null:s.paused===false?Math.floor(estimated/2)*2:Math.floor(estimated);
    const badge=privacy?"PRIVATE":total>items.length?itemIndex+"/"+items.length+"+":itemIndex+"/"+total;
    return {...base,kind:"playing",title:marquee.title,offset:marquee.offset,session:{...s,user:p.users?s.user:"",device:p.devices?s.device:""},position,badge,index:itemIndex,
     footer:now<noticeUntil?notice:total>items.length?total+" STREAMS / "+items.length+" SHOWN":total>1?"TURN STREAM / OK":"START LIBRARY / OK"};

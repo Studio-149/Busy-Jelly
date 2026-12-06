@@ -2,7 +2,7 @@
 
 Your media server, at a glance.
 
-Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Development version 0.1.0 — not yet a published app.** The current implementation is read-only and runs directly on the Bar.
+Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Development version 0.1.1 — not yet a published app.** The current implementation is read-only and runs directly on the Bar.
 
 ![Original jellyfish launcher icons](docs/icon-preview.png)
 
@@ -19,7 +19,7 @@ Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Develo
 - Automatic Now Playing: scrolling title, playing/paused indicator, elapsed and total time, progress; the rear adds playback method, remaining time and optional names/devices. TV includes series and episode information; audio includes track/artist. Unknown durations and live streams do not invent percentages. Hours are marked H on the display.
 - Turn the wheel to select a stream; automatic cycling waits for a complete readable title scroll, with a manual selection hold. The app shows up to 12 streams in a stable order and reports the full observed active count (max 128 response entries).
 - **Start/Pause** switches between automatic and library views; it never pauses playback. **OK** opens options: Quick Privacy, view mode, read-only refresh and Setup help. **Back** returns or exits.
-- Long titles scroll only when needed, with a hold at each end. Identical session polls preserve scroll position; the display advances only after acknowledgement. Disabling scrolling shows a stationary ellipsis when required. The compact original font uppercases/transliterates common Latin accents, substitutes unsupported glyphs with ?, and limits displayed title text to 256 characters.
+- Long titles scroll on the front and appear in overlapping pages on the rear, with a hold at each end. The front adjusts its scroll step to display acknowledgements so slow draws do not build a queue. Identical session polls preserve scroll position; the display advances only after acknowledgement. Disabling scrolling shows a stationary ellipsis when required. The compact original font uppercases/transliterates common Latin accents, substitutes unsupported glyphs with ?, and limits displayed title text to 256 characters.
 - Settings offer independent title, user, device and library-count visibility; usernames and devices are off by default. Quick Privacy hides all these on both screens and survives restart. A draw already in flight cannot be recalled; a redacted frame is prioritized next. Optional transition sounds default off and are suppressed in Quick Privacy.
 
 The foreground monitor polls sessions about every 6 seconds, counts about every 2 minutes and local settings about every 15 seconds; slow or failed requests extend these intervals. Status and counts have separate freshness. No fresh session response means no idle claim or old title shown. No background monitoring while closed.

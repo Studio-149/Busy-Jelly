@@ -29,7 +29,7 @@ function tile(b:Bitmap,x:number,label:string,v:string,accent:number,bg:number){
  b.text(v,x+33-miniWidth(v),1,5,true,1,x+14,x+34);
 }
 export function render(scene:Scene):Elements{
- const a=new Bitmap(72,8),b=new Bitmap(72,8),wide=new Bitmap(140,14);
+ const a=new Bitmap(72,8),b=new Bitmap(72,8);
  const playing=scene.kind==="playing"&&!!scene.session;
  const library=scene.kind==="library"&&!!scene.counts&&!scene.privateMode;
  let rows=scene.rows,header=scene.title,footer=scene.footer;
@@ -37,7 +37,6 @@ export function render(scene:Scene):Elements{
   const s=scene.session!,title=scene.title,offset=scene.offset;
   const w=titleWidth(title),x=w<=70?Math.floor((72-w)/2):1-offset;
   a.text(title,x,0,5,false,1,1,71);
-  wide.text(title,w<=70?Math.floor((140-w*2)/2):-2*offset,0,13,false,2,0,140);
   a.rect(1,7,70,1,10);
   const state=s.paused===true?"II":s.paused===false?">":"?";
   b.text(state,1,1,s.paused===true?7:8,true);
@@ -50,7 +49,10 @@ export function render(scene:Scene):Elements{
   if(s.duration!==null&&scene.position!=null)b.rect(1,7,Math.max(0,Math.min(70,Math.floor(scene.position/s.duration*70))),1,s.paused?7:3);
   else if(s.live)b.rect(1,7,5,1,8);
   header=s.paused===true?"PAUSED":s.paused===false?"NOW PLAYING":"PLAYBACK";
-  rows=["","",s.method, (s.live?"LIVE":time(scene.position)+" / "+time(s.duration)+(s.duration!==null&&scene.position!=null?"  -"+time(Math.max(0,s.duration-scene.position)):"")), [s.user,s.device].filter(Boolean).join(" / ")];
+  // Native rear text changes by readable pages, not for each front pixel step.
+  const at=Math.min(Math.floor(offset/84)*14,Math.max(0,title.length-40));
+  const page=title.slice(at,at+40);
+  rows=[page.slice(0,20),page.slice(20),s.method, (s.live?"LIVE":time(scene.position)+" / "+time(s.duration)+(s.duration!==null&&scene.position!=null?"  -"+time(Math.max(0,s.duration-scene.position)):"")), [s.user,s.device].filter(Boolean).join(" / ")];
  }else if(library){
   const c=scene.counts!;
   tile(a,0,"MOV",shortCount(c.movies),3,1);tile(a,36,"TV",shortCount(c.series),4,2);
@@ -67,7 +69,6 @@ export function render(scene:Scene):Elements{
  {type:"xpmbitmap",id:"front-bottom",x:0,y:8,data:b.xpm(),z_index:0},
  {type:"rectangle",id:"rear-bg",display:"back",x:0,y:0,width:148,height:80,fill:"solid",fill_colors:[black],border_width:0,z_index:0},
  {type:"rectangle",id:"rear-rule",display:"back",x:3,y:16,width:141,height:1,fill:"solid",fill_colors:["#505050FF"],border_width:0,z_index:1},
- {type:"xpmbitmap",id:"rear-title",display:"back",x:4,y:21,data:wide.xpm(true),z_index:1},
  {type:"text",id:"rear-head",display:"back",text:clip(header,18),font:"bold",x:3,y:2,align:"top_left",color:white,z_index:2},
  {type:"text",id:"rear-badge",display:"back",text:clip(scene.badge,14)||" ",font:"small",x:144,y:4,align:"top_right",color:grey,z_index:2}
  ];

@@ -22,20 +22,25 @@ export class Marquee {
  private shown=-1;
  private complete=false;
  private started=0;
+ private cadence=95;
  sync(key:string,title:string,enabled:boolean,now:number){
   const full=displayText(title),value=!enabled&&titleWidth(full)>70?full.slice(0,8)+"...":full,identity=key+"\n"+full+"\n"+(enabled?"1":"0");
   if(identity===this.key)return;
   this.key=identity;this.title=value;this.offset=0;this.max=enabled?Math.max(0,titleWidth(value)-70):0;
-  this.nextAt=now;this.shown=-1;this.complete=false;this.started=now;
+  this.nextAt=now;this.cadence=95;this.shown=-1;this.complete=false;this.started=now;
  }
- advance(now:number){
+ advance(now:number,step=this.pacedStep()){
   if(this.shown!==this.offset||now<this.nextAt||this.max===0)return;
-  if(this.offset===this.max){this.complete=true;this.offset=0;}else this.offset++;
+  if(this.offset===this.max){this.complete=true;this.offset=0;}else this.offset=Math.min(this.max,this.offset+Math.max(1,step));
  }
  acknowledge(key:string,offset:number,now:number){
   if(key!==this.key||offset!==this.offset||this.shown===offset)return;
+  if(offset>0)this.cadence=Math.min(1800,95+Math.max(0,now-this.nextAt));
   this.shown=offset;this.nextAt=now+(offset===0?1100:offset===this.max?1500:95);
  }
+ // About 8 px/s: native acknowledgements slow down under load. Limiting the
+ // stride to two glyphs keeps neighboring viewports visibly overlapping.
+ private pacedStep(){return Math.max(1,Math.min(12,Math.round(this.cadence/125)));}
  ready(now:number){
   if(now-this.started<8000||this.shown<0)return false;
   return this.max===0||this.complete||(this.shown===this.max&&now>=this.nextAt);

@@ -105,7 +105,7 @@ test("marquee waits for displayed pixels and end hold, keeps phase on same title
  m.advance(8000);assert.equal(m.offset,1);assert.equal(m.ready(8000),false);
  let now=1200;
  const max=titleWidth(displayText(title))-70;
- while(m.offset<max){m.acknowledge(key,m.offset,now);now+=200;m.advance(now);}
+ while(m.offset<max){m.acknowledge(key,m.offset,now);now+=200;m.advance(now,1);}
  m.acknowledge(key,m.offset,now);assert.equal(m.ready(now),false);assert.equal(m.ready(now+1500),true);
  m.sync("two","Short",true,now);assert.equal(m.offset,0);assert.equal(m.ready(now+8000),false);
  m.acknowledge(m.key,0,now);assert.equal(m.ready(now+8000),true);
@@ -117,12 +117,29 @@ test("original glyph fallback, bounded text and native bitmap dimensions",()=>{
  assert.ok(displayText("a".repeat(300)).endsWith("..."));
  const scene={kind:"library",title:"LIBRARY",status:"IDLE",badge:"IDLE",rows:[],footer:"OK",total:0,index:1,available:0,offset:0,privateMode:false,counts:{movies:482,series:76,episodes:3200,songs:1800}};
  const e=render(scene);
- for(const id of ["front-top","front-bottom","rear-title"]){
+ for(const id of ["front-top","front-bottom"]){
   const el=e.find(x=>x.id===id);const lines=el.data.split("\n");
   const [w,h,n]=lines[1].split(" ").map(Number);
-  assert.deepEqual([w,h],id==="rear-title"?[140,14]:[72,8]);
+  assert.deepEqual([w,h],[72,8]);
   assert.equal(lines.length,2+n+h);
   for(const row of lines.slice(2+n))assert.equal(row.length,w);
  }
  assert.equal(shortCount(10000),"10.0K");assert.equal(time(3600),"1H00");
+});
+
+test("front scroll steps stay bounded and expose the last pixel, rear pages show the end",()=>{
+ const title="THE VERY LONG JOURNEY TO THE OBSERVATORY BEYOND THE NORTHERN LIGHTS";
+ const m=new Marquee();m.sync("one",title,true,0);m.acknowledge(m.key,0,0);
+ m.advance(1100,4);assert.equal(m.offset,4);const max=titleWidth(title)-70;
+ for(let t=1200;m.offset<max;t+=200){m.acknowledge(m.key,m.offset,t);m.advance(t+100,4);}
+ assert.equal(m.offset,max);
+ const scene={kind:"playing",title,status:"",badge:"",rows:[],footer:"",total:1,index:1,available:1,offset:max,privateMode:false,session:{id:"a",mediaId:"x",title,kind:"MOVIE",user:"",device:"",paused:false,method:"DIRECT PLAY",position:17,duration:180,live:false,observed:0},position:16};
+ const e=render(scene);assert.match(e.find(x=>x.id==="rear-row1").text,/NORTHERN LIGHTS/);
+});
+
+test("slow acknowledged displays advance more pixels without queuing frames",()=>{
+ const m=new Marquee();m.sync("one","A title that is much longer than the width of the display",true,0);
+ m.acknowledge(m.key,0,0);m.advance(1100);assert.equal(m.offset,1);
+ m.acknowledge(m.key,1,2550);m.advance(2645);assert.equal(m.offset,13);
+ m.advance(8000);assert.equal(m.offset,13);
 });

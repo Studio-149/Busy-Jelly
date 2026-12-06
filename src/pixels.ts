@@ -17,6 +17,11 @@ const mini:Record<string,string>={
  "0":"75557","1":"26227","2":"71247","3":"71217","4":"55711","5":"74617","6":"74657","7":"71111","8":"75757","9":"75717",
  " ":"00000","-":"00700",".":"00002",":":"02020","/":"11244","?":"71202","!":"22202","+":"02720","%":"51245","<":"12421",">":"42124"
 };
+// Decode original glyphs once. Rendering hot paths then use integer row masks.
+const bigRows = Object.fromEntries(Object.entries(big).map(([char,bits]) =>
+ [char,Array.from({length:7},(_,y)=>parseInt(bits.slice(y*2,y*2+2),16))]));
+const miniRows = Object.fromEntries(Object.entries(mini).map(([char,bits]) =>
+ [char,Array.from(bits,Number)]));
 export const palette=["#000000","#211936","#173045","#B99AFF","#61DDF3","#FFFFFF","#A6A1B3","#EAB76A","#8BE1BC","#F07892","#352D48","#245566","#646464","#D9D9D9","#303030"];
 const symbols="0123456789ABCDE";
 export class Bitmap {
@@ -26,12 +31,12 @@ export class Bitmap {
   for(let yy=Math.max(0,y);yy<Math.min(this.height,y+h);yy++)for(let xx=Math.max(0,x);xx<Math.min(this.width,x+w);xx++)this.pixels[yy*this.width+xx]=c;
  }
  text(text:string,x:number,y:number,c:number,small=false,scale=1,left=0,right=this.width){
-  const font=small?mini:big,gw=small?3:5,gh=small?5:7,step=(gw+1)*scale;
+  const font=small?miniRows:bigRows,gw=small?3:5,gh=small?5:7,step=(gw+1)*scale;
   const first=Math.max(0,Math.floor((left-x)/step)),last=Math.min(text.length,Math.ceil((right-x)/step));
   for(let n=first;n<last;n++){
    const glyph=font[text[n]]??font["?"];
    for(let yy=0;yy<gh;yy++){
-    const bits=small?Number(glyph[yy]):parseInt(glyph.slice(yy*2,yy*2+2),16);
+    const bits=glyph[yy];
     for(let xx=0;xx<gw;xx++)if(bits&(1<<(gw-xx-1))){
      const px=x+n*step+xx*scale,py=y+yy*scale;
      const a=Math.max(left,px),b=Math.min(right,px+scale);
@@ -40,11 +45,13 @@ export class Bitmap {
    }
   }
  }
- xpm(grey=false):string{
-  const colors=grey?palette.map((_,i)=>i===0?"#000000":i===12?"#858585":i===14?"#303030":"#E6E6E6"):palette;
-  const rows:string[]=[];
-  for(let y=0;y<this.height;y++){let s="";for(let x=0;x<this.width;x++)s+=symbols[this.pixels[y*this.width+x]];rows.push(s);}
-  return ["! XPM2",this.width+" "+this.height+" "+colors.length+" 1",...colors.map((c,i)=>symbols[i]+" c "+c),...rows].join("\n");
+ xpm():string{
+  const rows:string[]=[];let used=0;
+  for(let y=0;y<this.height;y++){let s="";for(let x=0;x<this.width;x++){
+   const k=this.pixels[y*this.width+x];used|=1<<k;s+=symbols[k];
+  }rows.push(s);}
+  const colors=palette.flatMap((c,i)=>used&(1<<i)?[symbols[i]+" c "+c]:[]);
+  return ["! XPM2",this.width+" "+this.height+" "+colors.length+" 1",...colors,...rows].join("\n");
  }
 }
 export const miniWidth=(s:string)=>Math.max(0,s.length*4-1);
