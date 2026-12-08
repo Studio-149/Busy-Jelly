@@ -2,7 +2,7 @@
 
 Your media server, at a glance.
 
-Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Version 1.0.0. Not published in the BUSY Apps Catalog.** The current implementation is read-only and runs directly on the Bar.
+Independent, standalone Jellyfin monitoring for BUSY Bar by Studio 149. **Version 1.0.0. Published in the BUSY Apps Catalog on 8 December 2026.** [Official publication receipt](https://github.com/busy-app/busy-apps-catalog/pull/387#issuecomment-7518454718). The current implementation is read-only and runs directly on the Bar.
 
 ![Original jellyfish launcher icons](docs/icon-preview.png)
 
